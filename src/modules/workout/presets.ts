@@ -215,7 +215,7 @@ export const PRESETS: Preset[] = [
 export function applyPreset(preset: Preset): WorkoutConfig {
   return {
     ...preset.config,
-    exerciseDefs: preset.config.exerciseDefs.map((d: ExerciseDef) => ({ ...d })),
+    exerciseDefs: (preset.config.exerciseDefs ?? []).map((d: ExerciseDef) => ({ ...d })),
   };
 }
 

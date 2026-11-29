@@ -24,7 +24,7 @@ describe('Catalogue (validé le 29/11)', () => {
     const fams = new Set(CATALOG.filter((e) => e.fam).map((e) => e.fam!));
     expect(fams.size).toBe(11);
     for (const fam of fams) {
-      const lvls = familyMembers(fam).map((e) => e.lvl);
+      const lvls = familyMembers(fam).map((e) => e.lvl!);
       const sorted = [...lvls].sort((a, b) => a - b);
       expect(lvls).toEqual(sorted);
       expect(new Set(lvls).size).toBe(lvls.length);

@@ -4,10 +4,9 @@ import { formatDuration, totalDuration } from '../modules/workout/plan';
 import { DEFAULT_EXERCISES, editableDefsFor, exercisesFor, moveExercise } from '../modules/workout/exercises';
 import { commitNumber, typedNumber } from '../modules/workout/numericInput';
 import type { Favorite } from '../modules/storage/favorites';
-import type { SavedSession } from '../modules/storage/session';
-import { listSessions, clearHistory, toCSV, downloadCSV } from '../modules/storage/history';
+import { EXERCISES_COLLAPSED_KEY, TOUR_KEYS, loadFlag, saveFlag } from '../modules/storage/ui';
 import type { VoiceOption } from '../modules/voice/VoiceService';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { strings } from '../i18n';
 import type { Strings } from '../i18n';
@@ -21,9 +20,8 @@ interface Props {
   favorites: Favorite[];
   onFavoritesChange: (f: Favorite[]) => void;
   onStart: () => void;
-  savedSession: SavedSession | null;
-  onResumeSaved: () => void;
-  onDiscardSaved: () => void;
+  /** Ouvre la bibliothèque en mode sélection pour ajouter des exercices. */
+  onOpenLibrarySelection: () => void;
 }
 
 /**
@@ -42,7 +40,13 @@ const FIELDS: { key: keyof WorkoutConfig & keyof Strings['config']['fields']; un
 
 export default function ConfigScreen(props: Props) {
   const { config, onConfigChange, settings, onSettingsChange, favorites, voices } = props;
-  const [historyCount, setHistoryCount] = useState(() => listSessions().length);
+  /** Liste d'exercices repliée : état mémorisé entre les visites (décision du 29/11). */
+  const [collapsed, setCollapsed] = useState(() => loadFlag(EXERCISES_COLLAPSED_KEY, false));
+  /** Product tour : bulle de l'écran Ma séance affichée une seule fois. */
+  const [tourSeen, setTourSeen] = useState(() => loadFlag(TOUR_KEYS.workout, false));
+  useEffect(() => {
+    if (tourSeen) saveFlag(TOUR_KEYS.workout, true);
+  }, [tourSeen]);
   const s = strings(settings.lang);
   const c = s.config;
   const total = totalDuration(config);
@@ -181,31 +185,24 @@ export default function ConfigScreen(props: Props) {
     props.onFavoritesChange(next);
   };
 
-  const exportHistory = () => {
-    const sessions = listSessions();
-    if (sessions.length === 0) return;
-    downloadCSV(toCSV(sessions), 'hiit-historique.csv');
+  /** Replie/déplie la liste d'exercices, état mémorisé. */
+  const toggleCollapsed = () => {
+    setCollapsed((v) => {
+      saveFlag(EXERCISES_COLLAPSED_KEY, !v);
+      return !v;
+    });
   };
 
-  const wipeHistory = () => {
-    if (window.confirm(c.wipeConfirm)) {
-      clearHistory();
-      setHistoryCount(0);
-    }
+  /** Retire un exercice de la séance (bouton − de la ligne). */
+  const removeExercise = (index: number) => {
+    const base = editableDefsFor(config);
+    if (base.length <= 1) return;
+    const next = base.filter((_, i) => i !== index);
+    onConfigChange({ ...config, exerciseDefs: next, exercises: Math.max(1, next.length) });
   };
 
   return (
     <div className="screen config">
-      {props.savedSession && (
-        <div className="resume-banner">
-          <div className="resume-text">{c.sessionInProgress}</div>
-          <div className="resume-actions">
-            <button className="btn primary" onClick={props.onResumeSaved}>{s.common.resume}</button>
-            <button className="btn ghost" onClick={props.onDiscardSaved}>{s.common.ignore}</button>
-          </div>
-        </div>
-      )}
-
       <div className="total-duration">
         <div className="total-label">{c.totalDuration}</div>
         <div className="total-value">{formatDuration(total)}</div>
@@ -253,9 +250,16 @@ export default function ConfigScreen(props: Props) {
       </button>
 
       <section className="section">
-        <h2>{c.exercisesRepsTitle}</h2>
-        <p className="section-hint">{c.exercisesRepsHint}</p>
-        <ul className="exercise-list">
+        <button type="button" className="section-toggle" onClick={toggleCollapsed} aria-expanded={!collapsed}>
+          <span className="section-toggle-title">
+            {c.exercisesRepsTitle} <span className="section-count">({shownCount})</span>
+          </span>
+          <span className="toggle-arrow" aria-hidden="true">{collapsed ? '▾' : '▴'}</span>
+        </button>
+        {!collapsed && (
+          <>
+            <p className="section-hint">{c.exercisesRepsHint}</p>
+            <ul className="exercise-list">
           {defs.map((def, i) => {
             const dragging = dragShift && dragShift.index === i;
             const style = dragging ? { transform: `translateY(${dragShift!.dy}px)` } : undefined;
@@ -297,13 +301,30 @@ export default function ConfigScreen(props: Props) {
                 />
                 {c.reps}
               </label>
+              <button
+                type="button"
+                className="exercise-remove"
+                aria-label={`${c.removeExercisePrefix} ${def.name}`}
+                onClick={() => removeExercise(i)}
+              >
+                −
+              </button>
             </li>
             );
           })}
-        </ul>
+            </ul>
+          </>
+        )}
         <div className="exercise-actions">
           <button className="btn ghost" onClick={resetDefaults}>{c.resetDefaults}</button>
+          <button className="btn primary" onClick={props.onOpenLibrarySelection}>{c.addExercise}</button>
         </div>
+        {!tourSeen && (
+          <div className="tour-bubble">
+            <p>{s.tour.workout}</p>
+            <button className="btn primary small" onClick={() => setTourSeen(true)}>{s.tour.gotIt}</button>
+          </div>
+        )}
       </section>
 
       <section className="section">
@@ -468,23 +489,6 @@ export default function ConfigScreen(props: Props) {
             onChange={(e) => onSettingsChange({ ...settings, vibrate: e.target.checked })}
           />
         </label>
-      </section>
-
-      <section className="section">
-        <h2>{c.historyTitle}</h2>
-        <p className="section-hint">
-          {historyCount > 0
-            ? `${historyCount} ${historyCount > 1 ? c.historyMany : c.historyOne}`
-            : c.historyNone}
-        </p>
-        <div className="history-actions">
-          <button className="btn ghost" onClick={exportHistory} disabled={historyCount === 0}>
-            {c.historyExport}
-          </button>
-          <button className="btn ghost" onClick={wipeHistory} disabled={historyCount === 0}>
-            {c.historyWipe}
-          </button>
-        </div>
       </section>
 
       <section className="section">

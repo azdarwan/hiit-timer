@@ -43,4 +43,31 @@ export const en: DeepPartial<Strings> = {
     entryHint:
       'Fill in what is missing (usually the last round, no long rest after it): the full summary comes right after, still editable before export.',
   },
+  tabs: {
+    workout: 'My workout',
+    library: 'Library',
+    history: 'History',
+  },
+  library: {
+    searchPlaceholder: 'Search (name, muscle...)',
+    filterAll: 'All',
+    filterEquipment: 'Equipment',
+    filterMuscle: 'Muscles',
+    filterDifficulty: 'Difficulty',
+    customChip: 'My exercises',
+    addToSession: 'Add to my workout',
+  },
+  onboarding: {
+    welcome: 'Welcome to Hit Timer!',
+    beginner: 'Beginner',
+    intermediate: 'Intermediate',
+    advanced: 'Advanced',
+    readyStart: 'Start the workout',
+    readyExplore: 'Explore first',
+  },
+  tour: {
+    workout: 'Your settings and workout live here. The list collapses to see everything at a glance, and the + button opens the library.',
+    library: 'All exercises here: search by name or muscle, open a card to pick your variant.',
+    gotIt: 'Got it',
+  },
 };

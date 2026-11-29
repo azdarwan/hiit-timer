@@ -18,9 +18,19 @@ import ConfigScreen from './screens/ConfigScreen';
 import SessionScreen from './screens/SessionScreen';
 import RepsEntryScreen from './screens/RepsEntryScreen';
 import DoneScreen from './screens/DoneScreen';
+import LibraryScreen from './screens/LibraryScreen';
+import HistoryScreen from './screens/HistoryScreen';
+import OnboardingScreen from './screens/OnboardingScreen';
 import { missingRepsEntries } from './modules/workout/reps';
+import { loadProfile, saveProfile } from './modules/workout/onboarding';
+import type { OnboardingProfile } from './modules/workout/onboarding';
+import { loadCustomExercises, saveCustomExercises } from './modules/workout/customExercises';
+import type { CustomExercise } from './modules/workout/customExercises';
 
 type Screen = 'config' | 'session' | 'repsEntry' | 'done';
+
+/** Onglets principaux (architecture du 29/11 : Ma séance / Bibliothèque / Historique). */
+type Tab = 'workout' | 'library' | 'history';
 
 function readSimSpeed(): number {
   try {
@@ -45,6 +55,10 @@ function controllerReps(controller: SessionController): Record<string, number> {
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('config');
+  const [tab, setTab] = useState<Tab>('workout');
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [profile, setProfile] = useState<OnboardingProfile | null>(() => loadProfile());
+  const [customExercises, setCustomExercises] = useState<CustomExercise[]>(() => loadCustomExercises());
   const [config, setConfig] = useState<WorkoutConfig>(() => loadConfig());
   const [settings, setSettings] = useState<Settings>(() => loadSettings());
   const [favorites, setFavorites] = useState<Favorite[]>(() => loadFavorites());
@@ -95,6 +109,10 @@ export default function App() {
   useEffect(() => {
     saveFavorites(favorites);
   }, [favorites]);
+
+  useEffect(() => {
+    saveCustomExercises(customExercises);
+  }, [customExercises]);
 
   // Le timer ne se met JAMAIS en pause quand l'appli passe en arrière-plan
   // (backlog n°5) : le moteur est ancré sur des timestamps réels, il reste
@@ -212,17 +230,46 @@ export default function App() {
     [config, recordSession],
   );
 
-  const startSession = useCallback(() => {
+  const startSession = useCallback((override?: WorkoutConfig) => {
+    const cfg = override ?? config;
     initAudio();
     const controller = createController((realMs, totalMs, repRecords) => {
       finishFlow(realMs, totalMs, repRecords);
     });
     controllerRef.current = controller;
-    controller.start(config);
+    controller.start(cfg);
     setSnapshot(null);
     setReps({});
     setScreen('session');
   }, [config, createController, initAudio, finishFlow]);
+
+  /**
+   * Ajout d'exercices depuis la bibliothèque (sélection multiple ou fiche) :
+   * insérés en FIN de liste (décision du 29/11, le drag repositionne), le
+   * compteur d'exercices grandit pour que les nouveaux restent visibles.
+   */
+  const addFromLibrary = useCallback((defs: { name: string; countReps: boolean }[]) => {
+    setConfig((c) => {
+      const merged = [...(c.exerciseDefs ?? []).map((d) => ({ ...d })), ...defs.map((d) => ({ ...d }))];
+      const n = Math.max(c.exercises, merged.length);
+      while (merged.length < n) {
+        merged.push({ name: `Exercice ${merged.length + 1}`, countReps: false });
+      }
+      return { ...c, exercises: n, exerciseDefs: merged };
+    });
+    // Retour direct à Ma séance : l'utilisateur voit sa liste enrichie.
+    setSelectionMode(false);
+    setTab('workout');
+  }, []);
+
+  /** Fin du questionnaire d'accueil : profil enregistré, preset appliqué si demandé. */
+  const onboardingDone = useCallback((p: OnboardingProfile, presetConfig: WorkoutConfig | null) => {
+    saveProfile(p);
+    setProfile(p);
+    if (presetConfig) {
+      startSession(presetConfig);
+    }
+  }, [startSession]);
 
   const resumeSavedSession = useCallback(() => {
     const saved = savedSession;
@@ -333,20 +380,92 @@ export default function App() {
     );
   }
 
+  // Questionnaire d'accueil : uniquement au tout premier lancement
+  // (ou après un effacement du stockage local).
+  if (!profile) {
+    return (
+      <OnboardingScreen
+        lang={settings.lang}
+        onDone={onboardingDone}
+      />
+    );
+  }
+
   return (
-    <ConfigScreen
-      config={config}
-      onConfigChange={setConfig}
-      settings={settings}
-      onSettingsChange={setSettings}
-      voices={voiceRef.current.listVoices(settings.lang)}
-      favorites={favorites}
-      onFavoritesChange={setFavorites}
-      onStart={startSession}
-      savedSession={savedSession}
-      onResumeSaved={resumeSavedSession}
-      onDiscardSaved={discardSavedSession}
-    />
+    <div className="app-tabs">
+      {savedSession && (
+        <div className="resume-banner">
+          <div className="resume-text">{strings(settings.lang).config.sessionInProgress}</div>
+          <div className="resume-actions">
+            <button className="btn primary" onClick={resumeSavedSession}>{strings(settings.lang).common.resume}</button>
+            <button className="btn ghost" onClick={discardSavedSession}>{strings(settings.lang).common.ignore}</button>
+          </div>
+        </div>
+      )}
+
+      {tab === 'workout' && (
+        <ConfigScreen
+          config={config}
+          onConfigChange={setConfig}
+          settings={settings}
+          onSettingsChange={setSettings}
+          voices={voiceRef.current.listVoices(settings.lang)}
+          favorites={favorites}
+          onFavoritesChange={setFavorites}
+          onStart={() => startSession()}
+          onOpenLibrarySelection={() => {
+            setSelectionMode(true);
+            setTab('library');
+          }}
+        />
+      )}
+
+      {tab === 'library' && (
+        <LibraryScreen
+          lang={settings.lang}
+          selectionMode={selectionMode}
+          onExitSelection={() => setSelectionMode(false)}
+          onAdd={addFromLibrary}
+          customExercises={customExercises}
+          onCustomChange={setCustomExercises}
+        />
+      )}
+
+      {tab === 'history' && <HistoryScreen lang={settings.lang} />}
+
+      <nav className="tabbar">
+        <button
+          type="button"
+          className={`tabbtn${tab === 'workout' ? ' active' : ''}`}
+          onClick={() => {
+            setSelectionMode(false);
+            setTab('workout');
+          }}
+        >
+          {strings(settings.lang).tabs.workout}
+        </button>
+        <button
+          type="button"
+          className={`tabbtn${tab === 'library' ? ' active' : ''}`}
+          onClick={() => {
+            setSelectionMode(false);
+            setTab('library');
+          }}
+        >
+          {strings(settings.lang).tabs.library}
+        </button>
+        <button
+          type="button"
+          className={`tabbtn${tab === 'history' ? ' active' : ''}`}
+          onClick={() => {
+            setSelectionMode(false);
+            setTab('history');
+          }}
+        >
+          {strings(settings.lang).tabs.history}
+        </button>
+      </nav>
+    </div>
   );
 }
 

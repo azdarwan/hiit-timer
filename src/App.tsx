@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EngineSnapshot } from './modules/timer/engine';
-import type { Settings, WorkoutConfig } from './types';
+import type { Settings, WorkoutConfig, Lang } from './types';
 import { loadConfig, loadSettings, saveConfig, saveSettings } from './modules/storage/settings';
 import { loadFavorites, saveFavorites, type Favorite } from './modules/storage/favorites';
 import { loadSession, clearSession, type SavedSession } from './modules/storage/session';
@@ -9,6 +9,7 @@ import { buildPhases } from './modules/workout/plan';
 import { estimateCalories } from './modules/workout/calories';
 import { normalizeName } from './modules/workout/exercises';
 import { TtsVoiceService } from './modules/voice/VoiceService';
+import type { VoiceService } from './modules/voice/VoiceService';
 import { BeepService } from './modules/audio/beeps';
 import { BackgroundAudio } from './modules/audio/backgroundAudio';
 import { WakeLockManager } from './modules/wakelock/wakelock';
@@ -83,6 +84,15 @@ export default function App() {
   } | null>(null);
 
   const controllerRef = useRef<SessionController | null>(null);
+  /**
+   * Rewarm TTS en attente (bug iOS du 24/11 : file muette après un
+   * arrière-plan interrompu par une autre source audio). Le purge/relance
+   * ne se fait plus À CHAQUE retour sur l'appli mais JUSTE AVANT la
+   * prochaine annonce (cf. sessionVoice dans createController) : à voix
+   * inaudible, session exclusive quand même — le faire au retour coupait
+   * la musique sans qu'aucune annonce ne suive (bug du 30/11).
+   */
+  const rewarmPendingRef = useRef(false);
   const voiceRef = useRef(new TtsVoiceService());
   const beepsRef = useRef(new BeepService());
   const bgAudioRef = useRef(new BackgroundAudio());
@@ -130,10 +140,10 @@ export default function App() {
         wakeLockRef.current.reacquire();
         // Bug iOS du 24/11 : après un arrière-plan interrompu par une
         // autre source audio (Spotify…), la file TTS reste muette, pause
-        // et play ne réveillent rien. On purge et relance la synthèse au
-        // retour, la consolidation d'annonces (SessionController) dit
-        // alors où on en est.
-        if (controllerRef.current) voiceRef.current.rewarm();
+        // et play ne réveillent rien. On marque le rewarm PENDING : il
+        // s'exécutera juste avant la prochaine annonce (sessionVoice),
+        // la consolidation (SessionController) dit alors où on en est.
+        if (controllerRef.current) rewarmPendingRef.current = true;
       }
       bgAudioRef.current.onAppVisibility(visible);
     };
@@ -152,8 +162,31 @@ export default function App() {
 
   const createController = useCallback(
     (onFinish: (realMs: number, totalMs: number, repRecords: RepRecord[]) => void) => {
+      /**
+       * Voix de la séance : le rewarm (purge + utterance inaudible qui
+       * réveille le TTS d'iOS) part JUSTE AVANT la première annonce qui
+       * suit un retour au premier plan — jamais au retour lui-même.
+       * L'utterance de réveil prend une session audio exclusive : jouée
+       * à chaque retour, elle coupait la musique pour un simple coup
+       * d'œil à l'appli, sans qu'aucune annonce ne suive (bug du 30/11).
+       * Sans annonce due, plus aucun son ne part du tout.
+       */
+      const sessionVoice: VoiceService = {
+        init: () => voiceRef.current.init(),
+        rewarm: () => voiceRef.current.rewarm(),
+        setLang: (l: Lang) => voiceRef.current.setLang(l),
+        setEnabled: (e: boolean) => voiceRef.current.setEnabled(e),
+        cancel: () => voiceRef.current.cancel(),
+        speak: (text: string) => {
+          if (rewarmPendingRef.current) {
+            rewarmPendingRef.current = false;
+            voiceRef.current.rewarm();
+          }
+          voiceRef.current.speak(text);
+        },
+      };
       return new SessionController({
-        voice: voiceRef.current,
+        voice: sessionVoice,
         beeps: beepsRef.current,
         settings,
         wakeLock: wakeLockRef.current,

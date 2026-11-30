@@ -9,10 +9,14 @@ export interface VoiceService {
   /** À appeler depuis un gestionnaire de clic (débloque Safari/iOS). */
   init(): void;
   /**
-   * Réveille la synthèse au retour au premier plan : iOS laisse parfois la
-   * file TTS muette (bloquée « pending ») après un arrière-plan interrompu
-   * par une autre source audio (bug constaté le 24/11 : silence même revenu
-   * sur l'appli, pause/play ne réveille rien).
+   * Réveille la synthèse : iOS laisse parfois la file TTS muette (bloquée
+   * « pending ») après un arrière-plan interrompu par une autre source
+   * audio (bug constaté le 24/11 : silence même revenu sur l'appli,
+   * pause/play ne réveillent rien). À exécuter JUSTE AVANT la première
+   * annonce qui suit le retour au premier plan, pas au retour lui-même :
+   * l'utterance de réveil est inaudible mais prend la session audio
+   * exclusive — elle couperait la musique sans qu'aucune annonce ne
+   * suive (bug du 30/11).
    */
   rewarm(): void;
   setLang(lang: Lang): void;

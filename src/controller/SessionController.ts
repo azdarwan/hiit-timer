@@ -55,6 +55,16 @@ const FROZEN_PUMP_GAP_MS = 1500;
 const SKIP_BURST_MS = 2000;
 
 /**
+ * Horizon du tir précis du prochain cue (bug du 30/11 : le décompte
+ * 3-2-1 partait au tick de 100 ms du moteur, donc chaque nombre pouvait
+ * partir avec jusqu'à ~100 ms d'écart aléatoire + le jitter de
+ * setInterval sur iPhone — des « pauses de longueur différente » entre
+ * 3, 2 et 1. Dans cette fenêtre, un one-shot tire le cue À SON instant
+ * exact ; le tick 100 ms reste en filet de sécurité derrière.
+ */
+const PRECISE_CUE_HORIZON_MS = 1500;
+
+/**
  * Relie le moteur de timer, la file d'annonces pré-calculée, la voix, les
  * bips, la vibration, le wake lock et la persistance de séance.
  */
@@ -67,6 +77,10 @@ export class SessionController {
   private lastSkipClock: number | null = null;
   /** Temps virtuel déjà pompé (détection de gel : écart entre deux pumps). */
   private lastPumpedElapsedMs = 0;
+  /** One-shot du tir précis du prochain cue (cf. PRECISE_CUE_HORIZON_MS). */
+  private cueTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Index du cue ciblé par le one-shot en cours (-1 = aucun). */
+  private cueTimerFor = -1;
   private config!: WorkoutConfig;
   private realElapsedMs = 0;
   private realAnchor = 0;
@@ -110,6 +124,7 @@ export class SessionController {
 
   pause(): void {
     if (this.finished) return;
+    this.clearCueTimer();
     this.engine.pause();
     this.deps.voice.cancel();
     this.realElapsedMs += Date.now() - this.realAnchor;
@@ -145,6 +160,7 @@ export class SessionController {
 
   /** Arrêt définitif (bouton Terminer). */
   terminate(): void {
+    this.clearCueTimer();
     this.engine.stop();
     this.deps.voice.cancel();
     this.deps.wakeLock?.release();
@@ -200,6 +216,7 @@ export class SessionController {
   }
 
   private setup(config: WorkoutConfig): void {
+    this.clearCueTimer();
     this.phases = buildPhases(config);
     this.cues = buildCues(this.phases, this.deps.settings.lang, this.deps.settings.countdownSec, this.deps.settings.sayExerciseNames);
     this.cueIndex = 0;
@@ -248,13 +265,57 @@ export class SessionController {
       due.push(this.cues[this.cueIndex]);
       this.cueIndex++;
     }
-    if (due.length === 0) return;
+    if (due.length === 0) {
+      this.scheduleNextCue();
+      return;
+    }
     if (due.length > 1 && frozenGap > FROZEN_PUMP_GAP_MS) {
       this.deps.voice.cancel();
       this.fire(due[due.length - 1]);
+      this.scheduleNextCue();
       return;
     }
     for (const cue of due) this.fire(cue);
+    this.scheduleNextCue();
+  }
+
+  private clearCueTimer(): void {
+    if (this.cueTimer !== null) {
+      clearTimeout(this.cueTimer);
+      this.cueTimer = null;
+    }
+    this.cueTimerFor = -1;
+  }
+
+  /**
+   * Tire le prochain cue À SON instant exact (one-shot setTimeout), pas
+   * au tick 100 ms du moteur : le décompte 3-2-1 garde un rythme à la
+   * millisecond près (bug du 30/11). Uniquement en production (pas
+   * d'horloge virtuelle injectée : les tests/sim pilotent par pumps) ;
+   * le tick 100 ms reste le filet de sécurité (gel, arrière-plan, phases).
+   */
+  private scheduleNextCue(): void {
+    if (this.finished) return;
+    if (this.deps.clock) return; // horloge virtuelle : tout passe par les pumps
+    if (!this.engine.snapshot.running) {
+      this.clearCueTimer();
+      return;
+    }
+    // Déjà armé pour ce cue : le one-shot en place est plus précis que
+    // ce qu'un re-armement apporterait, on n'y touche pas.
+    if (this.cueTimer !== null && this.cueTimerFor === this.cueIndex) return;
+    this.clearCueTimer();
+    const next = this.cues[this.cueIndex];
+    if (!next) return;
+    const delay = next.at - this.engine.elapsed();
+    if (delay <= 0) return; // déjà dû : le prochain pump le prend (≤ 100 ms)
+    if (delay > PRECISE_CUE_HORIZON_MS) return; // trop loin : le tick 100 ms reprendra la main
+    this.cueTimer = setTimeout(() => {
+      this.cueTimer = null;
+      this.cueTimerFor = -1;
+      this.pump();
+    }, delay);
+    this.cueTimerFor = this.cueIndex;
   }
 
   private fire(cue: Cue): void {

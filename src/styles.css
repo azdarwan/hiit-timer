@@ -1602,3 +1602,35 @@ body {
   font-weight: 700;
   margin: 0;
 }
+
+/* ---------- Puce Musique (Ma séance, 30/11) ---------- */
+
+.music-mode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.music-chip {
+  background: var(--surface);
+  border: 1px solid var(--surface-2);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 9px 16px;
+}
+
+.music-chip.on {
+  background: #243447;
+  border-color: #34507a;
+  color: #7ab2ff;
+}
+
+.music-hint {
+  color: var(--muted);
+  font-size: 12px;
+}

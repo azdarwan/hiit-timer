@@ -82,12 +82,16 @@ export class TtsVoiceService implements VoiceService {
     try {
       if (typeof speechSynthesis === 'undefined') return;
       speechSynthesis.getVoices();
-      // Uterence inaudible NON VIDE (bug iOS : une utterance vide peut ne
-      // jamais finir et bloquer toute la file derrière elle).
+      this.pickVoice();
+      // Réveil TTS uniquement si la voix est active : l'utterance, même
+      // inaudible, prend la session audio exclusive et couperait une
+      // musique en cours au Start pour rien (bug du 30/11). Avec la voix
+      // ON, le réveil se fond dans la première annonce qui suit de toute
+      // façon (le TTS iOS est exclusif par nature, accepté le 24/11).
+      if (!this.enabled) return;
       const u = new SpeechSynthesisUtterance('.');
       u.volume = 0;
       speechSynthesis.speak(u);
-      this.pickVoice();
     } catch {
       // silencieux : la voix est optionnelle
     }

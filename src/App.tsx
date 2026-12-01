@@ -27,6 +27,7 @@ import { loadProfile, saveProfile } from './modules/workout/onboarding';
 import type { OnboardingProfile } from './modules/workout/onboarding';
 import { loadCustomExercises, saveCustomExercises } from './modules/workout/customExercises';
 import type { CustomExercise } from './modules/workout/customExercises';
+import { MUSIC_MODE_KEY, loadFlag, saveFlag } from './modules/storage/ui';
 
 type Screen = 'config' | 'session' | 'repsEntry' | 'done';
 
@@ -58,6 +59,21 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('config');
   const [tab, setTab] = useState<Tab>('workout');
   const [selectionMode, setSelectionMode] = useState(false);
+  /**
+   * Puce Musique (30/11) : l'appli ne prend JAMAIS la session audio —
+   * pas même le déblocage de la boucle — la musique de l'utilisateur ne
+   * peut plus être coupée. Bips mixables (transient) + timer exact ;
+   * la voix se tait (elle est exclusive par nature). Mémorisée entre les
+   * séances (localStorage). Le ref garde la valeur à jour pour les
+   * closures longues (isVoiceMuted du contrôleur, initAudio).
+   */
+  const [musicMode, setMusicMode] = useState(() => loadFlag(MUSIC_MODE_KEY, false));
+  const musicModeRef = useRef(musicMode);
+  useEffect(() => {
+    musicModeRef.current = musicMode;
+    saveFlag(MUSIC_MODE_KEY, musicMode);
+  }, [musicMode]);
+  const toggleMusicMode = useCallback(() => setMusicMode((v) => !v), []);
   const [profile, setProfile] = useState<OnboardingProfile | null>(() => loadProfile());
   const [customExercises, setCustomExercises] = useState<CustomExercise[]>(() => loadCustomExercises());
   const [config, setConfig] = useState<WorkoutConfig>(() => loadConfig());
@@ -192,8 +208,9 @@ export default function App() {
         wakeLock: wakeLockRef.current,
         clock: simSpeed !== 1 ? makeSimClock(simSpeed) : undefined,
         // Musique externe + appli cachée : voix muette, bips mixables à la
-        // place (arbitrage du 24/11, cf. backgroundAudio.ts).
-        isVoiceMuted: () => bgAudioRef.current.isVoiceMuted(),
+        // place (arbitrage du 24/11, cf. backgroundAudio.ts). Puce Musique :
+        // la voix se tait partout (le TTS iOS est exclusif, zéro coupe).
+        isVoiceMuted: () => musicModeRef.current || bgAudioRef.current.isVoiceMuted(),
         onSnapshot: (s) => {
           setSnapshot(s);
           const controller = controllerRef.current;
@@ -215,6 +232,9 @@ export default function App() {
     // Session audio « playback » : garde l'appli vivante en arrière-plan
     // (doit partir d'un geste utilisateur, cf. backgroundAudio.ts). Si une
     // musique externe prend le relais, elle gagne : bips seuls alors.
+    // Puce Musique : pas de session du tout — bips et timer seuls, la
+    // musique de l'utilisateur ne peut pas être coupée (30/11).
+    if (musicModeRef.current) return;
     bgAudioRef.current.start(strings(settings.lang).session.inProgressTitle);
   }, [settings]);
 
@@ -446,6 +466,8 @@ export default function App() {
           favorites={favorites}
           onFavoritesChange={setFavorites}
           onStart={() => startSession()}
+          musicMode={musicMode}
+          onMusicModeChange={toggleMusicMode}
           onOpenLibrarySelection={() => {
             setSelectionMode(true);
             setTab('library');

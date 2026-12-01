@@ -25,6 +25,9 @@ export function saveFlag(key: string, value: boolean): void {
 /** Clé de l'état replié de la liste d'exercices de l'écran Ma séance. */
 export const EXERCISES_COLLAPSED_KEY = 'hiit-timer:exercises-collapsed';
 
+/** Puce Musique (30/11) : l'appli ne prend jamais la session audio de l'utilisateur. */
+export const MUSIC_MODE_KEY = 'hiit-timer:music-mode';
+
 /** Bulles du product tour (une clé par écran, vues = plus affichées). */
 export const TOUR_KEYS = {
   workout: 'hiit-timer:tour-workout',

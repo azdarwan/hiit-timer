@@ -90,6 +90,17 @@ describe('BackgroundAudio (session de lecture arrière-plan)', () => {
     expect(sessionTypes).toContain('transient');
   });
 
+  it('Start : le déblocage part en transient (mixable), jamais en claim — une musique en cours ne peut plus être coupée (30/11)', async () => {
+    const { bg, audio, flush, sessionTypes } = makeFixture();
+    bg.start('Séance en cours');
+    await flush();
+    // jamais de session exclusive au départ : même chose avec la musique
+    // déjà en lecture, rien ne la coupe au Start.
+    expect(sessionTypes).not.toContain('auto');
+    expect(sessionTypes[0]).toBe('transient');
+    expect(audio.paused).toBe(true);
+  });
+
   it('arrière-plan : réclame la session ; retour au premier plan : la rend', async () => {
     const f = makeFixture();
     f.bg.start('Séance en cours');

@@ -20,6 +20,12 @@ interface Props {
   favorites: Favorite[];
   onFavoritesChange: (f: Favorite[]) => void;
   onStart: () => void;
+  /**
+   * Puce Musique (30/11) : ne jamais prendre la session audio — la
+   * musique de l'utilisateur ne peut pas être coupée, bips et timer seuls.
+   */
+  musicMode: boolean;
+  onMusicModeChange: () => void;
   /** Ouvre la bibliothèque en mode sélection pour ajouter des exercices. */
   onOpenLibrarySelection: () => void;
 }
@@ -248,6 +254,18 @@ export default function ConfigScreen(props: Props) {
       <button className="btn primary start-btn" onClick={props.onStart}>
         {s.common.start}
       </button>
+
+      <div className="music-mode">
+        <button
+          type="button"
+          className={`music-chip${props.musicMode ? ' on' : ''}`}
+          aria-pressed={props.musicMode}
+          onClick={props.onMusicModeChange}
+        >
+          🎵 {c.musicModeLabel}
+        </button>
+        {props.musicMode && <span className="music-hint">{c.musicModeHint}</span>}
+      </div>
 
       <section className="section">
         <button type="button" className="section-toggle" onClick={toggleCollapsed} aria-expanded={!collapsed}>

@@ -53,6 +53,8 @@ export const fr = {
     exercisesToggleHide: 'Masquer la liste',
     addExercise: 'Ajouter un exercice',
     removeExercisePrefix: 'Retirer',
+    musicModeLabel: 'Musique',
+    musicModeHint: 'Ta musique ne sera jamais coupée : bips et timer seuls, voix muette.',
     exerciseName: "Nom de l'exercice",
     countReps: 'Compter les reps :',
     reps: 'reps',

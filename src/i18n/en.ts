@@ -65,6 +65,10 @@ export const en: DeepPartial<Strings> = {
     readyStart: 'Start the workout',
     readyExplore: 'Explore first',
   },
+  config: {
+    musicModeLabel: 'Music',
+    musicModeHint: 'Your music will never be interrupted: beeps and timer only, voice muted.',
+  },
   tour: {
     workout: 'Your settings and workout live here. The list collapses to see everything at a glance, and the + button opens the library.',
     library: 'All exercises here: search by name or muscle, open a card to pick your variant.',

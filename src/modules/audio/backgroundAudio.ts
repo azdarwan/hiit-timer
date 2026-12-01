@@ -209,8 +209,13 @@ export class BackgroundAudio {
     this.externalAudio = false;
     this.title = title;
     // Déblocage iOS : rejouable sans geste ensuite. L'élément « béni » est
-    // immédiatement remis en pause si l'appli est visible.
+    // immédiatement remis en pause si l'appli est visible. La lecture de
+    // déblocage part en mode TRANSIENT (mixable, bug du 30/11) : lancer une
+    // séance pendant qu'une musique joue ne la coupe plus — la session
+    // n'est réclamée (« auto ») qu'au claim d'arrière-plan (claimBackground)
+    // ou par la puce Musique jamais du tout (App ne démarre pas la boucle).
     this.selfPause = false;
+    this.setAudioSessionType('transient');
     void audio
       .play()
       .then(() => {

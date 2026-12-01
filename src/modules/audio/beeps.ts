@@ -44,6 +44,11 @@ export class BeepService {
     if (!this.ctx || this.volume <= 0) return;
     try {
       const ctx = this.ctx;
+      // Safari/iOS : le contexte peut être « suspended » ou « interrupted »
+      // (état propre à WebKit, absent du type TS) quand une autre source
+      // audio a pris le relais : on tente un resume à chaque bip, le
+      // prochain sonne (bug du 1/12 : bips muets en puce Musique).
+      if (ctx.state !== 'running') void ctx.resume();
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';

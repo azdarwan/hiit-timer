@@ -101,6 +101,14 @@ describe('BackgroundAudio (session de lecture arrière-plan)', () => {
     expect(audio.paused).toBe(true);
   });
 
+  it('declareMixable : déclare la session mixable sans rien jouer ni réclamer (puce Musique, 1/12)', () => {
+    const { bg, audio, sessionTypes } = makeFixture();
+    bg.declareMixable();
+    expect(sessionTypes).toEqual(['transient']);
+    expect(audio.playCalls).toBe(0); // aucun déblocage, aucun claim
+    expect(bg.isVoiceMuted()).toBe(false); // sans effet sur la voix
+  });
+
   it('arrière-plan : réclame la session ; retour au premier plan : la rend', async () => {
     const f = makeFixture();
     f.bg.start('Séance en cours');

@@ -236,6 +236,18 @@ export class BackgroundAudio {
   }
 
   /**
+   * Déclare la session de la page comme MIXABLE (transient) sans rien
+   * jouer ni réclamer : les bips Web Audio passent par-dessus une
+   * musique externe sans la couper. Utilisé par la puce Musique (bug du
+   * 1/12 : sans cette déclaration, iOS laissait l'AudioContext des bips
+   * interrompu/muet par Spotify — aucun bip en mode Musique) et AVANT
+   * toute création de contexte (initAudio) dans tous les modes.
+   */
+  declareMixable(): void {
+    this.setAudioSessionType('transient');
+  }
+
+  /**
    * Voix muette ? Vrai quand une musique externe a pris le relais PENDANT
    * que l'appli est en arrière-plan : le TTS la couperait à chaque
    * annonce ; les bips mixables parlent à sa place. Au premier plan la

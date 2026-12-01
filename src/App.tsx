@@ -160,6 +160,10 @@ export default function App() {
         // s'exécutera juste avant la prochaine annonce (sessionVoice),
         // la consolidation (SessionController) dit alors où on en est.
         if (controllerRef.current) rewarmPendingRef.current = true;
+        // WebKit peut aussi laisser l'AudioContext des bips en
+        // « interrupted » après le relais d'une autre source : resume
+        // idempotent au retour (bug du 1/12).
+        if (controllerRef.current) beepsRef.current.init();
       }
       bgAudioRef.current.onAppVisibility(visible);
     };
@@ -223,6 +227,11 @@ export default function App() {
   );
 
   const initAudio = useCallback(() => {
+    // Session MIXABLE déclarée AVANT toute création de contexte audio :
+    // les bips doivent passer par-dessus une musique externe, dans tous
+    // les modes (sans ça, iOS laisse l'AudioContext interrompu par
+    // Spotify, bug du 1/12 : aucun bip en puce Musique).
+    bgAudioRef.current.declareMixable();
     beepsRef.current.init();
     beepsRef.current.setVolume(settings.beepVolume);
     voiceRef.current.init();
@@ -232,7 +241,7 @@ export default function App() {
     // Session audio « playback » : garde l'appli vivante en arrière-plan
     // (doit partir d'un geste utilisateur, cf. backgroundAudio.ts). Si une
     // musique externe prend le relais, elle gagne : bips seuls alors.
-    // Puce Musique : pas de session du tout — bips et timer seuls, la
+    // Puce Musique : pas de boucle du tout — bips et timer seuls, la
     // musique de l'utilisateur ne peut pas être coupée (30/11).
     if (musicModeRef.current) return;
     bgAudioRef.current.start(strings(settings.lang).session.inProgressTitle);

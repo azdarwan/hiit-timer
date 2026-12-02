@@ -28,6 +28,12 @@ export class BeepService {
     this.beep(880, 90);
   }
 
+  /** Bip de moitié d'exercice (double, plus aigu, distinct du 3-2-1). */
+  half(): void {
+    this.beep(1046, 80);
+    setTimeout(() => this.beep(1046, 80), 150);
+  }
+
   /** Signal de transition de phase. */
   transition(): void {
     this.beep(660, 180);
@@ -50,17 +56,32 @@ export class BeepService {
       // prochain sonne (bug du 1/12 : bips muets en puce Musique).
       if (ctx.state !== 'running') void ctx.resume();
       const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
+      const harm = ctx.createOscillator();
+      const oscGain = ctx.createGain();
+      const harmGain = ctx.createGain();
+      const env = ctx.createGain();
+      // Bips plus perçants (2/12) : onde carrée (beaucoup plus puissante
+      // que l'ancien sinus, même à volume égal) + une harmonique à
+      // l'octave pour la brillance, sans écrêtage (crête ~0,87 à fond).
+      osc.type = 'square';
       osc.frequency.value = freq;
+      harm.type = 'sine';
+      harm.frequency.value = freq * 2;
+      oscGain.gain.value = 0.62;
+      harmGain.gain.value = 0.25;
       const t = ctx.currentTime;
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(this.volume, t + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + durationMs / 1000);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(this.volume, t + 0.01);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + durationMs / 1000);
+      osc.connect(oscGain);
+      harm.connect(harmGain);
+      oscGain.connect(env);
+      harmGain.connect(env);
+      env.connect(ctx.destination);
       osc.start(t);
+      harm.start(t);
       osc.stop(t + durationMs / 1000 + 0.05);
+      harm.stop(t + durationMs / 1000 + 0.05);
     } catch {
       // silencieux
     }

@@ -30,6 +30,7 @@ function makeBeeps() {
     init: () => {},
     setVolume: () => {},
     tick: () => void played.push('tick'),
+    half: () => void played.push('half'),
     transition: () => void played.push('transition'),
     finish: () => void played.push('finish'),
   } as unknown as BeepService;

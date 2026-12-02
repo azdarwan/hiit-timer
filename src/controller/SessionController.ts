@@ -324,6 +324,7 @@ export class SessionController {
     // les bips et vibrations passent toujours (mixables par-dessus).
     if (a.say && !this.deps.isVoiceMuted?.()) this.deps.voice.speak(a.say);
     if (a.beep === 'tick') this.deps.beeps.tick();
+    else if (a.beep === 'half') this.deps.beeps.half();
     else if (a.beep === 'transition') this.deps.beeps.transition();
     else if (a.beep === 'finish') this.deps.beeps.finish();
     if (a.vibrate && this.deps.settings.vibrate) {

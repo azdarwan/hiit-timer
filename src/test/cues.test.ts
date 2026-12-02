@@ -91,7 +91,7 @@ describe('File d\'annonces pré-calculée', () => {
     const cues = buildCues(phases, 'fr');
     expect(cues).toEqual([
       { at: 0, action: { say: 'Round 1. Go !', beep: 'transition', vibrate: 100 } },
-      { at: 6000, action: { say: 'Moitié' } },
+      { at: 6000, action: { say: 'Moitié', beep: 'half' } },
       { at: 9000, action: { say: '3', beep: 'tick' } },
       { at: 10000, action: { say: '2', beep: 'tick' } },
       { at: 11000, action: { say: '1', beep: 'tick' } },

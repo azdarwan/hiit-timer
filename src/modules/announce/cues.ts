@@ -6,7 +6,7 @@ import { strings } from '../../i18n';
 
 export interface CueAction {
   say?: string;
-  beep?: 'tick' | 'transition' | 'finish';
+  beep?: 'tick' | 'half' | 'transition' | 'finish';
   vibrate?: number | number[];
 }
 
@@ -25,10 +25,13 @@ export interface Cue {
  *   annoncé, puis les multiples de 5 strictement inférieurs en remontant
  *   depuis la fin (10 puis 5), puis le 3-2-1 standard. Total <= 6 annonces.
  *   Ex : D=30 -> "30", "10", "5", 3, 2, 1 ; D=15 -> "15", "10", "5", 3, 2, 1.
+ *   Chaque jalon a aussi un bip (2/12) : avec la voix coupée, la pause
+ *   longue n'est plus muette jusqu'au 3-2-1.
  * - transition vers un travail : "Go !", précédé du nom de l'exercice si
  *   `sayExerciseNames` est actif ("Pompes. Go !"), et de "Round X" si nouveau
  *   round. "Round X" est donc prononcé à la FIN du repos long, pas à son début.
- * - moitié d'un travail >= 12 s : "Moitié"
+ * - moitié d'un travail >= 12 s : "Moitié" + bip double aigu (2/12) : la
+ *   moitié reste audible même avec la voix coupée
  * - transition vers un repos : "Repos"
  * - entrée du repos long (fin de round) : "Fin du round, pause", distinct
  *   d'un repos court (décision du 23/11 : la fin de round doit être audible)
@@ -82,7 +85,7 @@ export function buildCues(
           if (m < effective) milestones.push(m);
         }
         for (const m of milestones) {
-          cues.push({ at: (offsets[i] + d - m) * 1000, action: { say: String(m) } });
+          cues.push({ at: (offsets[i] + d - m) * 1000, action: { say: String(m), beep: 'tick' } });
         }
       }
     }
@@ -93,7 +96,7 @@ export function buildCues(
       }
     }
     if (phase.type === 'work' && d >= 12) {
-      cues.push({ at: (offsets[i] + d / 2) * 1000, action: { say: s.half } });
+      cues.push({ at: (offsets[i] + d / 2) * 1000, action: { say: s.half, beep: 'half' } });
     }
   });
 

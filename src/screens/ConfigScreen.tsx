@@ -5,6 +5,8 @@ import { DEFAULT_EXERCISES, editableDefsFor, exercisesFor, moveExercise } from '
 import { commitNumber, typedNumber } from '../modules/workout/numericInput';
 import type { Favorite } from '../modules/storage/favorites';
 import { EXERCISES_COLLAPSED_KEY, TOUR_KEYS, loadFlag, saveFlag } from '../modules/storage/ui';
+import { STRETCH_PRESETS } from '../modules/workout/stretchPresets';
+import type { StretchPreset } from '../modules/workout/stretchPresets';
 import type { VoiceOption } from '../modules/voice/VoiceService';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
@@ -20,6 +22,11 @@ interface Props {
   favorites: Favorite[];
   onFavoritesChange: (f: Favorite[]) => void;
   onStart: () => void;
+  /**
+   * Lance une séance d'étirement (6/12) : accès rapide depuis Ma séance,
+   * un tap. En override : la config de circuit n'est pas écrasée.
+   */
+  onStartStretch: (preset: StretchPreset) => void;
   /**
    * Puce Musique (30/11) : ne jamais prendre la session audio — la
    * musique de l'utilisateur ne peut pas être coupée, bips et timer seuls.
@@ -265,6 +272,23 @@ export default function ConfigScreen(props: Props) {
           🎵 {c.musicModeLabel}
         </button>
         {props.musicMode && <span className="music-hint">{c.musicModeHint}</span>}
+      </div>
+
+      <div className="stretch-quick">
+        <span className="stretch-quick-label">🧘 {c.stretchQuickLabel}</span>
+        <div className="stretch-quick-chips">
+          {STRETCH_PRESETS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className="stretch-chip"
+              onClick={() => props.onStartStretch(p)}
+              aria-label={`${c.stretchQuickLaunch} ${p.fr}`}
+            >
+              {p.fr}
+            </button>
+          ))}
+        </div>
       </div>
 
       <section className="section">

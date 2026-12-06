@@ -8,6 +8,8 @@ import { addSession, syncSession, updateSessionReps, type RecordedSession, type 
 import { buildPhases } from './modules/workout/plan';
 import { estimateCalories } from './modules/workout/calories';
 import { normalizeName } from './modules/workout/exercises';
+import { applyStretchPreset } from './modules/workout/stretchPresets';
+import type { StretchPreset } from './modules/workout/stretchPresets';
 import { TtsVoiceService } from './modules/voice/VoiceService';
 import type { VoiceService } from './modules/voice/VoiceService';
 import { BeepService } from './modules/audio/beeps';
@@ -306,6 +308,18 @@ export default function App() {
   }, [config, createController, initAudio, finishFlow]);
 
   /**
+   * Séance d'étirement (6/12) : lancée depuis la bibliothèque ou les puces
+   * de Ma séance, en override — la config de circuit de l'utilisateur
+   * n'est PAS écrasée, elle reste telle quelle à « Ma séance ».
+   */
+  const startStretch = useCallback(
+    (preset: StretchPreset) => {
+      startSession(applyStretchPreset(preset));
+    },
+    [startSession],
+  );
+
+  /**
    * Ajout d'exercices depuis la bibliothèque (sélection multiple ou fiche) :
    * insérés en FIN de liste (décision du 29/11, le drag repositionne), le
    * compteur d'exercices grandit pour que les nouveaux restent visibles.
@@ -392,7 +406,7 @@ export default function App() {
     return (
       <SessionScreen
         snapshot={snapshot}
-        config={config}
+        config={controllerRef.current?.workoutConfig ?? config}
         lang={settings.lang}
         reps={reps}
         onSetReps={(name, round, value) => {
@@ -475,6 +489,7 @@ export default function App() {
           favorites={favorites}
           onFavoritesChange={setFavorites}
           onStart={() => startSession()}
+          onStartStretch={startStretch}
           musicMode={musicMode}
           onMusicModeChange={toggleMusicMode}
           onOpenLibrarySelection={() => {
@@ -490,6 +505,7 @@ export default function App() {
           selectionMode={selectionMode}
           onExitSelection={() => setSelectionMode(false)}
           onAdd={addFromLibrary}
+          onStartStretch={startStretch}
           customExercises={customExercises}
           onCustomChange={setCustomExercises}
         />

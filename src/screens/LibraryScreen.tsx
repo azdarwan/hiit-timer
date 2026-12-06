@@ -20,6 +20,10 @@ import {
   validateCustom,
 } from '../modules/workout/customExercises';
 import type { CustomExercise } from '../modules/workout/customExercises';
+import { STRETCH_PRESETS } from '../modules/workout/stretchPresets';
+import type { StretchPreset } from '../modules/workout/stretchPresets';
+import { totalDuration } from '../modules/workout/plan';
+import { formatDuration } from '../modules/workout/plan';
 import { TOUR_KEYS, loadFlag, saveFlag } from '../modules/storage/ui';
 
 interface Props {
@@ -28,6 +32,8 @@ interface Props {
   selectionMode: boolean;
   onExitSelection: () => void;
   onAdd: (defs: { name: string; countReps: boolean }[]) => void;
+  /** Lance une séance d'étirement (un tap, sans quitter l'onglet). */
+  onStartStretch: (preset: StretchPreset) => void;
   customExercises: CustomExercise[];
   onCustomChange: (list: CustomExercise[]) => void;
 }
@@ -183,6 +189,32 @@ export default function LibraryScreen(props: Props) {
             {t.selectionAdd}
           </button>
         </div>
+      )}
+
+      {!selectionMode && (
+        <section className="lib-stretch">
+          <h2 className="lib-stretch-title">🧘 {t.stretchTitle}</h2>
+          <ul className="stretch-list">
+            {STRETCH_PRESETS.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  className="stretch-row"
+                  onClick={() => props.onStartStretch(p)}
+                >
+                  <span className="stretch-row-main">
+                    <span className="stretch-row-name">{p.fr}</span>
+                    <span className="stretch-row-desc">{p.desc}</span>
+                  </span>
+                  <span className="stretch-row-side">
+                    <span className="stretch-row-duration">{formatDuration(totalDuration(p.config))}</span>
+                    <span className="stretch-row-launch">{t.stretchLaunch}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <input

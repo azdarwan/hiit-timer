@@ -56,6 +56,8 @@ export const en: DeepPartial<Strings> = {
     filterDifficulty: 'Difficulty',
     customChip: 'My exercises',
     addToSession: 'Add to my workout',
+    stretchTitle: 'Stretching',
+    stretchLaunch: 'Start',
   },
   onboarding: {
     welcome: 'Welcome to Hit Timer!',
@@ -68,6 +70,8 @@ export const en: DeepPartial<Strings> = {
   config: {
     musicModeLabel: 'Music',
     musicModeHint: 'Your music will never be interrupted: beeps and timer only, voice muted.',
+    stretchQuickLabel: 'Stretching',
+    stretchQuickLaunch: 'Start:',
   },
   tour: {
     workout: 'Your settings and workout live here. The list collapses to see everything at a glance, and the + button opens the library.',

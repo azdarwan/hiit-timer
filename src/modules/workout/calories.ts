@@ -17,12 +17,20 @@ import { buildPhases } from './plan';
  */
 export const MET = { work: 8, rest: 2.5, idle: 1.5 } as const;
 
+/**
+ * MET d'une posture d'étirement (Compendium : stretching ≈ 2,3). Une
+ * séance étirement ne doit pas gonfler les totaux hebdomadaires comme un
+ * circuit : le travail y est compté à son vrai coût métabolique.
+ */
+export const MET_STRETCH = 2.3;
+
 /** Calories estimées d'une séance (entier kcal), à partir du déroulé. */
 export function estimateCalories(config: WorkoutConfig, weightKg: number): number {
   const phases = buildPhases(config);
+  const workMet = config.kind === 'etirement' ? MET_STRETCH : MET.work;
   let kcal = 0;
   for (const p of phases) {
-    const met = p.type === 'work' ? MET.work : p.type === 'rest' ? MET.rest : MET.idle;
+    const met = p.type === 'work' ? workMet : p.type === 'rest' ? MET.rest : MET.idle;
     kcal += (met * Math.max(0, weightKg) * p.duration) / 3600;
   }
   return Math.round(kcal);

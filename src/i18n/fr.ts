@@ -55,6 +55,8 @@ export const fr = {
     removeExercisePrefix: 'Retirer',
     musicModeLabel: 'Musique',
     musicModeHint: 'Ta musique ne sera jamais coupée : bips et timer seuls, voix muette.',
+    stretchQuickLabel: 'Étirement',
+    stretchQuickLaunch: 'Lancer :',
     exerciseName: "Nom de l'exercice",
     countReps: 'Compter les reps :',
     reps: 'reps',
@@ -180,6 +182,8 @@ export const fr = {
     customDelete: 'Supprimer',
     customDeleteConfirm: 'Supprimer cet exercice perso ?',
     close: 'Fermer',
+    stretchTitle: 'Étirement',
+    stretchLaunch: 'Lancer',
   },
   onboarding: {
     welcome: 'Bienvenue sur Hit Timer !',

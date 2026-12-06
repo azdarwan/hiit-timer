@@ -28,7 +28,10 @@ export function buildPhases(config: WorkoutConfig): Phase[] {
   for (let r = 1; r <= config.rounds; r++) {
     for (let e = 1; e <= config.exercises; e++) {
       const def = defs[e - 1];
-      phases.push({ type: 'work', duration: config.work, round: r, exercise: e, exercisesInRound: config.exercises, exerciseName: def.name, countReps: def.countReps });
+      // Séances d'étirement : chaque posture porte SA durée (durationSec) ;
+      // en circuit, la durée de travail générale s'applique.
+      const workSec = Math.max(1, def.durationSec ?? config.work);
+      phases.push({ type: 'work', duration: workSec, round: r, exercise: e, exercisesInRound: config.exercises, exerciseName: def.name, countReps: def.countReps });
       if (e < config.exercises && config.rest > 0) {
         // Le repos porte le nom de l'exercice qu'il suit : c'est le moment
         // où l'appli propose la saisie des reps de cet exercice.
@@ -46,7 +49,11 @@ export function buildPhases(config: WorkoutConfig): Phase[] {
 
 /** Durée totale de la séance, en secondes. */
 export function totalDuration(config: WorkoutConfig): number {
-  const roundDuration = config.exercises * config.work + (config.exercises - 1) * config.rest;
+  const defs = exercisesFor(config);
+  // Somme des durées réelles : en étirement, chaque posture porte la sienne
+  // (durationSec) ; en circuit, ça redonne exercises × work.
+  const workSum = defs.reduce((acc, d) => acc + Math.max(1, d.durationSec ?? config.work), 0);
+  const roundDuration = workSum + (config.exercises - 1) * config.rest;
   return config.prepare + config.rounds * roundDuration + (config.rounds - 1) * config.longRest;
 }
 

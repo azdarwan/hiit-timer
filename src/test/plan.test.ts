@@ -80,4 +80,47 @@ describe('Déroulé de séance', () => {
     expect(big[16].name).toBe('Exercice 17');
     expect(big[16].countReps).toBe(false);
   });
+
+  it('durée propre par exercice (étirement) : buildPhases suit durationSec', () => {
+    const cfg = {
+      work: 30,
+      rest: 15,
+      exercises: 3,
+      rounds: 2,
+      longRest: 15,
+      prepare: 10,
+      exerciseDefs: [
+        { name: 'Posture A', countReps: false, durationSec: 60 },
+        { name: 'Posture B', countReps: false, durationSec: 45 },
+        { name: 'Posture C', countReps: false }, // sans durée : work général
+      ],
+    };
+    const phases = buildPhases(cfg);
+    const works = phases.filter((p) => p.type === 'work').map((p) => p.duration);
+    expect(works).toEqual([60, 45, 30, 60, 45, 30]);
+  });
+
+  it('durée propre par exercice : totalDuration somme les vraies durées', () => {
+    const cfg = {
+      work: 30,
+      rest: 15,
+      exercises: 2,
+      rounds: 2,
+      longRest: 15,
+      prepare: 10,
+      exerciseDefs: [
+        { name: 'Posture A', countReps: false, durationSec: 60 },
+        { name: 'Posture B', countReps: false, durationSec: 45 },
+      ],
+    };
+    // 10 + (60 + 15 + 45 + 15) + (60 + 15 + 45) = 265 s
+    expect(totalDuration(cfg)).toBe(265);
+    const phases = buildPhases(cfg);
+    expect(phases.reduce((a, p) => a + p.duration, 0)).toBe(totalDuration(cfg));
+  });
+
+  it('totalDuration : inchangé pour un circuit sans durées propres', () => {
+    const cfg = { work: 30, rest: 10, exercises: 15, rounds: 3, longRest: 120, prepare: 10 };
+    expect(totalDuration(cfg)).toBe(2020);
+  });
 });

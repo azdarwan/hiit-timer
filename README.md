@@ -72,6 +72,7 @@ src/
 ├── modules/
 │   ├── workout/plan.ts          # déroulé de séance : phases, noms d'exercices, durées
 │   ├── workout/exercises.ts     # exercices par défaut, migration d'ordre, noms normalisés (clé des données), réordonnancement
+│   ├── workout/stretchPresets.ts # séances d'étirement prêtes (rotation A→B→C, durée et description par posture)
 │   ├── workout/reps.ts          # entrées de reps (fiches, écran avant récap)
 │   ├── timer/engine.ts          # moteur de timer basé timestamps (aucune accumulation d'intervalles)
 │   ├── announce/cues.ts         # file d'annonces pré-calculée (round en fin de pause, décompte)
@@ -85,6 +86,27 @@ src/
 └── test/                         # tests vitest
 server/                           # mini-API PHP (OVH) : stockage des séances, export JSON/CSV
 ```
+
+### Séances d'étirement (6/12)
+
+Un **deuxième type de séance** à côté du circuit training : `WorkoutConfig`
+porte `kind: 'circuit' | 'etirement'` (absent = circuit, tout l'historique
+est compatible), et chaque exercice peut porter une **durée propre**
+(`durationSec`) et une **description** affichée en grand sur l'écran séance.
+Le moteur de timer est inchangé : `buildPhases` suit la durée de chaque
+posture, `totalDuration` et les calories somment les vraies durées (MET
+étirement ≈ 2,3, le circuit garde ses 8).
+
+Trois séances prêtes (`src/modules/workout/stretchPresets.ts`), en rotation
+A → B → C sur 7 jours : **Jambes** (ischios et tibial en priorité,
+post-vélo), **Épaules & haut du dos** (post-natation), **Hanches, dos &
+chevilles**. Chaque posture dure 30-60 s par côté, 2 passages, 15 s de
+transition, aucun comptage de reps (pas de fiche ni de pavé). Lancement en
+un tap depuis la **Bibliothèque** (section Étirement) ou les puces de
+**Ma séance** ; la config de circuit n'est jamais écrasée. Les postures ne
+référencent pas le catalogue des 162 exercices : la bibliothèque circuit
+reste 100 % circuit training. Les séances étirement s'enregistrent dans
+l'historique comme les autres (comptées dans les minutes/semaine).
 
 ### Saisie des reps et continuité des données
 

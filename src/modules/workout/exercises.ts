@@ -5,6 +5,19 @@ export interface ExerciseDef {
   name: string;
   /** Si vrai, l'appli demande le nombre de reps à la pause suivante. */
   countReps: boolean;
+  /**
+   * Description courte de la posture (séances d'étirement) : affichée en
+   * grand sur l'écran séance pendant le travail, l'utilisateur ne connaît
+   * pas les postures par cœur. Contenu de séance, pas un libellé d'écran
+   * (pas de clé i18n), comme les noms d'exercices.
+   */
+  description?: string;
+  /**
+   * Durée propre de CET exercice, en secondes (séances d'étirement) :
+   * quand elle est absente, la durée de travail générale s'applique.
+   * Suivie par buildPhases, totalDuration et les calories.
+   */
+  durationSec?: number;
 }
 
 /**

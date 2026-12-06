@@ -2,6 +2,12 @@ import { DEFAULT_EXERCISES } from './modules/workout/exercises';
 import type { ExerciseDef } from './modules/workout/exercises';
 
 export interface WorkoutConfig {
+  /**
+   * Type de séance : circuit training (défaut, champ absent des vieilles
+   * configs) ou séance d'étirement (durée propre par posture, pas de
+   * reps, MET étirement). Un seul moteur, deux déroulés.
+   */
+  kind?: 'circuit' | 'etirement';
   /** Durée d'un exercice, en secondes (>= 5) */
   work: number;
   /** Repos entre deux exercices, en secondes (>= 0) */

@@ -1634,3 +1634,131 @@ body {
   color: var(--muted);
   font-size: 12px;
 }
+
+/* ---------- Séances d'étirement (6/12) ---------- */
+
+/* Accès rapide depuis Ma séance : une ligne de puces, un tap = la séance part. */
+.stretch-quick {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stretch-quick-label {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.stretch-quick-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.stretch-chip {
+  background: var(--surface);
+  border: 1px solid #2a3a2a;
+  border-radius: 999px;
+  color: #9ed49e;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 9px 16px;
+}
+
+.stretch-chip:active {
+  background: #1e2e1e;
+  transform: scale(0.96);
+}
+
+/* Section Étirement de la bibliothèque : 3 cartes, durée + lancement. */
+.lib-stretch {
+  margin-bottom: 20px;
+}
+
+.lib-stretch-title {
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+  margin: 4px 0 10px;
+}
+
+.stretch-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stretch-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--surface-2);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  color: var(--text);
+  text-align: left;
+}
+
+.stretch-row:active {
+  background: var(--surface-2);
+}
+
+.stretch-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.stretch-row-name {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.stretch-row-desc {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stretch-row-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.stretch-row-duration {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stretch-row-launch {
+  font-size: 13px;
+  font-weight: 700;
+  color: #9ed49e;
+}
+
+/* Description de la posture sur l'écran séance : lisible pendant l'étirement. */
+.stretch-desc {
+  margin: 6px 8px 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text);
+  text-align: center;
+  opacity: 0.92;
+  max-width: 42ch;
+}

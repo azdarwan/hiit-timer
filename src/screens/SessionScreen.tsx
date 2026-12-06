@@ -62,6 +62,12 @@ export default function SessionScreen(props: Props) {
   // longue après lui) se complètent sur l'écran de saisie avant le récap.
   const defs = exercisesFor(props.config);
   const p = snapshot.phase;
+  /**
+   * Description de la posture (séances d'étirement, 6/12) : affichée en
+   * grand pendant le travail — l'utilisateur ne connaît pas les postures
+   * par cœur. Absente en circuit : rien ne s'affiche, zéro changement.
+   */
+  const postureDescription = p.type === 'work' ? defs[p.exercise - 1]?.description : undefined;
   const finishedRound = p.type === 'longRest' ? p.round - 1 : 0;
   const repDefs = finishedRound > 0 ? defs.filter((d) => d.countReps) : [];
   const [entryIndex, setEntryIndex] = useState(0);
@@ -83,6 +89,8 @@ export default function SessionScreen(props: Props) {
       </div>
 
       <div className="session-phase-label">{phaseLabel(snapshot, defs, s.session)}</div>
+
+      {postureDescription && <p className="stretch-desc" data-testid="stretch-desc">{postureDescription}</p>}
 
       <div className="session-clock">{formatDuration(remainingSec)}</div>
 

@@ -109,6 +109,13 @@ describe('BackgroundAudio (session de lecture arrière-plan)', () => {
     expect(bg.isVoiceMuted()).toBe(false); // sans effet sur la voix
   });
 
+  it('declarePlayback (bips prioritaires, 16/12) : session playback, les bips ignorent le silencieux', () => {
+    const { bg, audio, sessionTypes } = makeFixture();
+    bg.declarePlayback();
+    expect(sessionTypes).toEqual(['playback']);
+    expect(audio.playCalls).toBe(0); // déclaration seule, rien ne joue
+  });
+
   it('arrière-plan : réclame la session ; retour au premier plan : la rend', async () => {
     const f = makeFixture();
     f.bg.start('Séance en cours');

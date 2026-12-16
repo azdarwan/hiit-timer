@@ -65,9 +65,18 @@ export default function SessionScreen(props: Props) {
   /**
    * Description de la posture (séances d'étirement, 6/12) : affichée en
    * grand pendant le travail — l'utilisateur ne connaît pas les postures
-   * par cœur. Absente en circuit : rien ne s'affiche, zéro changement.
+   * par cœur. Depuis le 16/12, elle s'affiche AUSSI pendant le repos (et
+   * la préparation / pause de passage) pour la posture QUI ARRIVE : on
+   * peut se placer à l'avance. Absente en circuit : rien ne s'affiche.
    */
-  const postureDescription = p.type === 'work' ? defs[p.exercise - 1]?.description : undefined;
+  const postureDescription =
+    p.type === 'work'
+      ? defs[p.exercise - 1]?.description
+      : p.type === 'rest'
+        ? defs[p.exercise]?.description
+        : p.type === 'prepare' || p.type === 'longRest'
+          ? defs[0]?.description
+          : undefined;
   const finishedRound = p.type === 'longRest' ? p.round - 1 : 0;
   const repDefs = finishedRound > 0 ? defs.filter((d) => d.countReps) : [];
   const [entryIndex, setEntryIndex] = useState(0);
@@ -189,3 +198,4 @@ export default function SessionScreen(props: Props) {
     </div>
   );
 }
+

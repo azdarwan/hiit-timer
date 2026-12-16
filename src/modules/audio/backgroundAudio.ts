@@ -248,6 +248,18 @@ export class BackgroundAudio {
   }
 
   /**
+   * Session « playback » (réglage « bips prioritaires », 16/12) : les
+   * bips Web Audio ignorent alors le bouton silencieux de l'iPhone —
+   * seule une session playback échappe au switch, les sons mixables
+   * (transient) sont coupés par lui. Contrepartie assumée et documentée :
+   * la page devient prioritaire, lancer une séance coupe une musique
+   * externe en cours de lecture. Opt-in, défaut : mixable.
+   */
+  declarePlayback(): void {
+    this.setAudioSessionType('playback');
+  }
+
+  /**
    * Voix muette ? Vrai quand une musique externe a pris le relais PENDANT
    * que l'appli est en arrière-plan : le TTS la couperait à chaque
    * annonce ; les bips mixables parlent à sa place. Au premier plan la

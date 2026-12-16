@@ -71,6 +71,29 @@ describe('Séances d\'étirement (stretchPresets, 6/12)', () => {
     expect(stretchPresetById('etirement-jambes')!.config.exerciseDefs![0].description).toContain('jambe gauche');
   });
 
+  it('applyStretchPreset avec ajustements (fiche, 16/12) : durée uniforme, transition, passages', () => {
+    const p = stretchPresetById('etirement-jambes')!;
+    const applied = applyStretchPreset(p, { uniformDurationSec: 30, restSec: 20, rounds: 3 });
+    expect(applied.work).toBe(30);
+    expect(applied.rest).toBe(20);
+    expect(applied.longRest).toBe(20); // pause de passage = transition
+    expect(applied.rounds).toBe(3);
+    expect(applied.exerciseDefs!.every((d) => d.durationSec === 30)).toBe(true);
+    // le preset d'origine reste intact (ajustements jamais mémorisés)
+    expect(stretchPresetById('etirement-jambes')!.config.rounds).toBe(2);
+    expect(stretchPresetById('etirement-jambes')!.config.rest).toBe(15);
+    expect(stretchPresetById('etirement-jambes')!.config.exerciseDefs!.some((d) => d.durationSec === 60)).toBe(true);
+  });
+
+  it('ajustements partiels : sans durée uniforme, les durées propres des postures sont gardées', () => {
+    const p = stretchPresetById('etirement-jambes')!;
+    const applied = applyStretchPreset(p, { restSec: 10 });
+    expect(applied.exerciseDefs!.some((d) => d.durationSec === 60)).toBe(true);
+    expect(applied.exerciseDefs!.some((d) => d.durationSec === 45)).toBe(true);
+    expect(applied.rest).toBe(10);
+    expect(applied.rounds).toBe(2); // inchangé
+  });
+
   it('une séance étirement complète dure entre 15 et 30 minutes', () => {
     for (const p of STRETCH_PRESETS) {
       const total = totalDuration(p.config);

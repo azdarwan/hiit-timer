@@ -108,6 +108,31 @@ référencent pas le catalogue des 162 exercices : la bibliothèque circuit
 reste 100 % circuit training. Les séances étirement s'enregistrent dans
 l'historique comme les autres (comptées dans les minutes/semaine).
 
+### Étirement v2 (16/12)
+
+- **Fiche séance** : un tap sur une carte étirement ouvre une fiche
+  (liste des postures avec durée et description) ; le lancement reste
+  possible en un tap via la puce « Lancer ». Trois ajustements y sont
+  possibles, appliqués uniquement au lancement : **durée uniforme**
+  (30 à 90 s, ou « Préréglée » = durées propres de chaque posture),
+  **transition** (5 à 30 s) et **nombre de passages** (1 à 3).
+  `applyStretchPreset(preset, overrides)` fusionne les deux.
+- **Description sur le repos** : pendant le repos (et la préparation),
+  l'écran séance affiche la définition de la **posture suivante** pour
+  pouvoir la préparer à l'avance.
+- **Ressenti** : en fin de séance d'étirement, des puces 1-10
+  permettent de noter le ressenti de la séance (RPE simplifié),
+  stocké avec la session et visible dans l'historique + CSV
+  (colonne `ressenti`).
+- **Écran toujours allumé en séance** : le wake lock est demandé
+  systématiquement (iOS ≥ 18.4 le supporte dans les web apps,
+  bug WebKit 254545 corrigé) ; le réglage « garder l'écran allumé »
+  est retiré.
+- **Bips prioritaires** : nouveau réglage (off par défaut) qui déclare
+  la session audio en « playback » au lieu de « transient » : les bips
+  se font entendre même en mode silencieux, au prix d'un arrêt d'une
+  éventuelle musique en cours.
+
 ### Saisie des reps et continuité des données
 
 Chaque exercice a un **nom** (modifiable dans l'écran config) et une option
@@ -187,7 +212,7 @@ Couvre notamment :
 
 ## Réglages
 
-Langue (voix **et** interface, FR interface complète / EN partiel avec repli français), choix de la voix (les meilleures voix sont choisies automatiquement : Google, Natural/Premium, voix locales de qualité ; sélection manuelle possible), voix on/off, nom des exercices à voix haute (off par défaut), volume des bips, décompte de fin de pause en jalons (10 s par défaut, 0 = coupé), poids en kg (estimation des calories par la méthode MET, ±25-40 % sans fréquence cardiaque), garder l'écran allumé (par défaut, repli silencieux si non supporté), vibration sur les transitions, synchro serveur (URL + jeton). Réglages, configuration et favoris sont mémorisés entre deux ouvertures (localStorage).
+Langue (voix **et** interface, FR interface complète / EN partiel avec repli français), choix de la voix (les meilleures voix sont choisies automatiquement : Google, Natural/Premium, voix locales de qualité ; sélection manuelle possible), voix on/off, nom des exercices à voix haute (off par défaut), volume des bips, bips prioritaires (off par défaut : session audio « playback », audibles même en mode silencieux mais coupent une musique en cours), décompte de fin de pause en jalons (10 s par défaut, 0 = coupé), poids en kg (estimation des calories par la méthode MET, ±25-40 % sans fréquence cardiaque), écran toujours allumé en séance (wake lock systématique, iOS 18.4+ ; plus de réglage), vibration sur les transitions, synchro serveur (URL + jeton). Réglages, configuration et favoris sont mémorisés entre deux ouvertures (localStorage).
 
 ## Validation des champs
 

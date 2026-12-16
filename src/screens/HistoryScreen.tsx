@@ -50,8 +50,12 @@ export default function HistoryScreen(props: Props) {
               <li className="history-item" key={sess.id}>
                 <span className="history-day">{sess.day}</span>
                 <span className="history-detail">
-                  {formatDuration(Math.round(sess.realMs / 1000))} · {sess.config.exercises}×{sess.config.rounds} · {sess.config.work}/{sess.config.rest}
+                  {formatDuration(Math.round(sess.realMs / 1000))} ·{' '}
+                  {sess.config.kind === 'etirement'
+                    ? `${c.historyStretch} · ${(sess.config.exerciseDefs ?? []).length} ${s.library.stretchPostures} × ${sess.config.rounds} ${s.library.stretchPassages}`
+                    : `${sess.config.exercises}×{sess.config.rounds} · ${sess.config.work}/${sess.config.rest}`}
                   {sess.kcal !== undefined ? ` · ${Math.round(sess.kcal)} ${s.done.kcalUnit}` : ''}
+                  {sess.feel !== undefined ? ` · ${s.done.feelShort} ${sess.feel}/10` : ''}
                 </span>
               </li>
             ))}

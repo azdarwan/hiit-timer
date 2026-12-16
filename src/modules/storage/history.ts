@@ -23,6 +23,11 @@ export interface RecordedSession {
   reps: RepRecord[];
   /** Calories estimées de la séance (kcal, méthode MET). Absent = non calculé (anciennes séances). */
   kcal?: number;
+  /**
+   * Ressenti de la séance, 1-10 (étirements, 16/12). Absent = non noté
+   * (séances circuit ou non renseignées).
+   */
+  feel?: number;
 }
 
 /** Jour local au format YYYY-MM-DD. */
@@ -42,6 +47,7 @@ export function addSession(session: Omit<RecordedSession, 'id' | 'day'> & { day?
     config: session.config,
     reps: session.reps,
     ...(session.kcal !== undefined ? { kcal: session.kcal } : {}),
+    ...(session.feel !== undefined ? { feel: session.feel } : {}),
   };
   const all = listSessions();
   all.push(full);
@@ -83,6 +89,23 @@ export function updateSessionReps(id: string, reps: RepRecord[]): RecordedSessio
   return all[index];
 }
 
+/**
+ * Note le ressenti (1-10) d'une séance enregistrée (étirements, 16/12).
+ * Renvoie la séance mise à jour, ou null si l'identifiant est inconnu.
+ */
+export function updateSessionFeel(id: string, feel: number): RecordedSession | null {
+  const all = listSessions();
+  const index = all.findIndex((s) => s.id === id);
+  if (index === -1) return null;
+  all[index] = { ...all[index], feel: Math.max(1, Math.min(10, Math.round(feel))) };
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(all));
+  } catch {
+    // silencieux : le quota peut être plein
+  }
+  return all[index];
+}
+
 export function clearHistory(): void {
   try {
     localStorage.removeItem(HISTORY_KEY);
@@ -103,13 +126,13 @@ function csvEscape(value: string | number): string {
  * même sans aucune saisie de reps.
  */
 export function toCSV(sessions: RecordedSession[]): string {
-  const rows: (string | number)[][] = [['date', 'exercice', 'round', 'reps', 'duree_min', 'kcal']];
+  const rows: (string | number)[][] = [['date', 'exercice', 'round', 'reps', 'duree_min', 'kcal', 'ressenti']];
   for (const s of [...sessions].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))) {
     // Minutes avec 1 décimale au besoin, sans '.0' superflu (25, pas 25.0)
     const minutes = String(Math.round((s.realMs / 60000) * 10) / 10);
-    rows.push([s.day, 'Séance', 0, '', minutes, s.kcal ?? '']);
+    rows.push([s.day, 'Séance', 0, '', minutes, s.kcal ?? '', s.feel ?? '']);
     for (const r of [...s.reps].sort((a, b) => a.exercise.localeCompare(b.exercise) || a.round - b.round)) {
-      rows.push([s.day, r.exercise, r.round, r.reps, '', '']);
+      rows.push([s.day, r.exercise, r.round, r.reps, '', '', '']);
     }
   }
   return rows.map((r) => r.map(csvEscape).join(';')).join('\r\n') + '\r\n';

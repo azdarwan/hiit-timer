@@ -4,12 +4,12 @@ import type { Settings, WorkoutConfig, Lang } from './types';
 import { loadConfig, loadSettings, saveConfig, saveSettings } from './modules/storage/settings';
 import { loadFavorites, saveFavorites, type Favorite } from './modules/storage/favorites';
 import { loadSession, clearSession, type SavedSession } from './modules/storage/session';
-import { addSession, syncSession, updateSessionReps, type RecordedSession, type RepRecord, type SyncResult } from './modules/storage/history';
+import { addSession, syncSession, updateSessionReps, updateSessionFeel, type RecordedSession, type RepRecord, type SyncResult } from './modules/storage/history';
 import { buildPhases } from './modules/workout/plan';
 import { estimateCalories } from './modules/workout/calories';
 import { normalizeName } from './modules/workout/exercises';
 import { applyStretchPreset } from './modules/workout/stretchPresets';
-import type { StretchPreset } from './modules/workout/stretchPresets';
+import type { StretchPreset, StretchOverrides } from './modules/workout/stretchPresets';
 import { TtsVoiceService } from './modules/voice/VoiceService';
 import type { VoiceService } from './modules/voice/VoiceService';
 import { BeepService } from './modules/audio/beeps';
@@ -232,8 +232,12 @@ export default function App() {
     // Session MIXABLE déclarée AVANT toute création de contexte audio :
     // les bips doivent passer par-dessus une musique externe, dans tous
     // les modes (sans ça, iOS laisse l'AudioContext interrompu par
-    // Spotify, bug du 1/12 : aucun bip en puce Musique).
-    bgAudioRef.current.declareMixable();
+    // Spotify, bug du 1/12 : aucun bip en puce Musique). Réglage
+    // « bips prioritaires » (16/12) : session playback à la place — les
+    // bips ignorent le bouton silencieux, au prix de couper une musique
+    // en cours (opt-in, cf. backgroundAudio.ts).
+    if (settings.beepPriority) bgAudioRef.current.declarePlayback();
+    else bgAudioRef.current.declareMixable();
     beepsRef.current.init();
     beepsRef.current.setVolume(settings.beepVolume);
     voiceRef.current.init();
@@ -313,8 +317,8 @@ export default function App() {
    * n'est PAS écrasée, elle reste telle quelle à « Ma séance ».
    */
   const startStretch = useCallback(
-    (preset: StretchPreset) => {
-      startSession(applyStretchPreset(preset));
+    (preset: StretchPreset, overrides?: StretchOverrides) => {
+      startSession(applyStretchPreset(preset, overrides));
     },
     [startSession],
   );
@@ -402,6 +406,20 @@ export default function App() {
     setSyncResult(null);
   }, []);
 
+  /**
+   * Ressenti de la séance d'étirement (16/12) : note 1-10 saisie sur
+   * l'écran de fin, stockée dans l'historique local. Comme pour les
+   * reps, une synchro déjà partie devient obsolète (Renvoyer).
+   */
+  const setDoneFeel = useCallback((feel: number) => {
+    setDoneSession((prev) => {
+      if (!prev) return prev;
+      const updated = updateSessionFeel(prev.id, feel);
+      return updated ?? { ...prev, feel };
+    });
+    setSyncResult(null);
+  }, []);
+
   if (screen === 'session' && snapshot) {
     return (
       <SessionScreen
@@ -451,6 +469,7 @@ export default function App() {
         syncConfigured={Boolean(settings.syncUrl)}
         onRetrySync={retrySync}
         onSetReps={setDoneReps}
+        onSetFeel={setDoneFeel}
         onBack={exitSession}
       />
     );
@@ -553,3 +572,4 @@ function makeSimClock(speed: number): () => number {
   const t0 = Date.now();
   return () => (Date.now() - t0) * speed;
 }
+

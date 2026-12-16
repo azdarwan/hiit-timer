@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import './localStorage.mock';
-import { addSession, listSessions, clearHistory, toCSV, updateSessionReps } from '../modules/storage/history';
+import { addSession, listSessions, clearHistory, toCSV, updateSessionReps, updateSessionFeel } from '../modules/storage/history';
 import { DEFAULT_CONFIG } from '../types';
 
 describe('Historique des séances', () => {
@@ -38,14 +38,14 @@ describe('Historique des séances', () => {
     addSession({ realMs: 1500000, totalMs: 2020000, config: DEFAULT_CONFIG, day: '2026-11-20', reps: [], kcal: 255 });
     const csv = toCSV(listSessions());
     const lines = csv.split('\r\n').filter(Boolean);
-    expect(lines[0]).toBe('date;exercice;round;reps;duree_min;kcal');
+    expect(lines[0]).toBe('date;exercice;round;reps;duree_min;kcal;ressenti');
     // ligne résumé de la 1re séance (permet de compter séances et minutes/semaine)
-    expect(lines[1]).toBe('2026-11-19;Séance;0;;33.7;');
-    expect(lines).toContain('2026-11-19;Pompes;1;14;;');
-    expect(lines).toContain('2026-11-19;Pompes;2;12;;');
-    expect(lines).toContain('2026-11-19;Tractions;1;6;;');
+    expect(lines[1]).toBe('2026-11-19;Séance;0;;33.7;;');
+    expect(lines).toContain('2026-11-19;Pompes;1;14;;;');
+    expect(lines).toContain('2026-11-19;Pompes;2;12;;;');
+    expect(lines).toContain('2026-11-19;Tractions;1;6;;;');
     // séance sans reps : juste sa ligne résumé (25 min), avec ses calories
-    expect(lines[5]).toBe('2026-11-20;Séance;0;;25;255');
+    expect(lines[5]).toBe('2026-11-20;Séance;0;;25;255;');
   });
 
   it('met à jour les reps d\'une séance enregistrée (écran de fin, récap éditable)', () => {
@@ -72,5 +72,24 @@ describe('Historique des séances', () => {
     // identifiant inconnu : rien ne change, renvoie null
     expect(updateSessionReps('inconnu', [])).toBeNull();
     expect(listSessions()).toHaveLength(2);
+  });
+
+  it('note le ressenti 1-10 d\u2019une séance (étirements, 16/12) et l\u2019exporte', () => {
+    const first = addSession({
+      realMs: 1200000, totalMs: 1435000, config: DEFAULT_CONFIG, day: '2026-12-16', reps: [],
+    });
+    expect(first.feel).toBeUndefined(); // pas noté à l'enregistrement
+    const updated = updateSessionFeel(first.id, 7);
+    expect(updated?.feel).toBe(7);
+    expect(listSessions()[0].feel).toBe(7);
+    // correction possible (re-tap sur l'écran de fin)
+    expect(updateSessionFeel(first.id, 5)?.feel).toBe(5);
+    // bornes : hors 1-10, ramené dans l'échelle
+    expect(updateSessionFeel(first.id, 99)?.feel).toBe(10);
+    expect(updateSessionFeel('inconnu', 5)).toBeNull();
+    // le ressenti part dans le CSV (colonne ressenti de la ligne résumé)
+    const csv = toCSV(listSessions());
+    expect(csv.split('\r\n')[0]).toContain('ressenti');
+    expect(csv).toContain('2026-12-16;Séance;0;;20;;5');
   });
 });

@@ -15,6 +15,8 @@ interface Props {
   onRetrySync: () => void;
   /** Modifie les reps de la séance enregistrée (récap éditable, tous rounds). */
   onSetReps: (name: string, round: number, value: number) => void;
+  /** Note le ressenti 1-10 de la séance (étirements, 16/12). */
+  onSetFeel: (feel: number) => void;
   onBack: () => void;
 }
 
@@ -63,6 +65,26 @@ export default function DoneScreen(props: Props) {
           </div>
         )}
       </div>
+
+      {session && session.config.kind === 'etirement' && (
+        <section className="section done-feel" data-testid="done-feel">
+          <h2>{s.done.feelTitle}</h2>
+          <p className="section-hint">{s.done.feelHint}</p>
+          <div className="feel-chips">
+            {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+              <button
+                key={n}
+                type="button"
+                className={`feel-chip${session.feel === n ? ' current' : ''}`}
+                aria-label={`${s.done.feelTitle} ${n}`}
+                onClick={() => props.onSetFeel(n)}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {defs.length > 0 && rounds > 0 && (
         <section className="section done-reps" data-testid="reps-recap">

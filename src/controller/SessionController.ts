@@ -97,7 +97,10 @@ export class SessionController {
     this.realElapsedMs = 0;
     this.realAnchor = Date.now();
     this.reps.clear();
-    if (this.deps.settings.keepAwake && this.deps.wakeLock) void this.deps.wakeLock.request();
+    // Écran TOUJOURS allumé en séance (16/12) : plus de réglage, le verrou est
+    // demandé inconditionnellement (effectif sur iPhone depuis iOS 18.4,
+    // WebKit bug 254545 avant).
+    if (this.deps.wakeLock) void this.deps.wakeLock.request();
     this.engine.start();
   }
 
@@ -119,7 +122,10 @@ export class SessionController {
     if (this.finished) return;
     this.realAnchor = Date.now();
     this.engine.resume();
-    if (this.deps.settings.keepAwake && this.deps.wakeLock) void this.deps.wakeLock.request();
+    // Écran TOUJOURS allumé en séance (16/12) : plus de réglage, le verrou est
+    // demandé inconditionnellement (effectif sur iPhone depuis iOS 18.4,
+    // WebKit bug 254545 avant).
+    if (this.deps.wakeLock) void this.deps.wakeLock.request();
   }
 
   pause(): void {

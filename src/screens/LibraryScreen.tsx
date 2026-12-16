@@ -21,7 +21,7 @@ import {
 } from '../modules/workout/customExercises';
 import type { CustomExercise } from '../modules/workout/customExercises';
 import { STRETCH_PRESETS } from '../modules/workout/stretchPresets';
-import type { StretchPreset } from '../modules/workout/stretchPresets';
+import type { StretchPreset, StretchOverrides } from '../modules/workout/stretchPresets';
 import { totalDuration } from '../modules/workout/plan';
 import { formatDuration } from '../modules/workout/plan';
 import { TOUR_KEYS, loadFlag, saveFlag } from '../modules/storage/ui';
@@ -32,8 +32,8 @@ interface Props {
   selectionMode: boolean;
   onExitSelection: () => void;
   onAdd: (defs: { name: string; countReps: boolean }[]) => void;
-  /** Lance une séance d'étirement (un tap, sans quitter l'onglet). */
-  onStartStretch: (preset: StretchPreset) => void;
+  /** Lance une séance d'étirement, avec les ajustements de la fiche (16/12). */
+  onStartStretch: (preset: StretchPreset, overrides?: StretchOverrides) => void;
   customExercises: CustomExercise[];
   onCustomChange: (list: CustomExercise[]) => void;
 }
@@ -55,6 +55,12 @@ const DIFF_STEPS: { label: string; value: number }[] = [
   { label: '≥ 8', value: 8 },
 ];
 
+/**
+ * Paliers de durée UNIFORME des postures dans la fiche étirement (16/12) :
+ * null = « Préréglée » (les postures gardent leurs durées propres 45-60 s).
+ */
+const STRETCH_DURATIONS: (number | null)[] = [null, 30, 45, 60, 75, 90];
+
 export default function LibraryScreen(props: Props) {
   const { lang, selectionMode, customExercises, onCustomChange } = props;
   const s = strings(lang);
@@ -66,6 +72,21 @@ export default function LibraryScreen(props: Props) {
   const [repsChoice, setRepsChoice] = useState(false);
   const [customForm, setCustomForm] = useState<{ editing: CustomExercise | null; fr: string; en: string; m: string; d: string; difficulty: number; error: boolean } | null>(null);
   const [tourSeen, setTourSeen] = useState(() => loadFlag(TOUR_KEYS.library, false));
+
+  // Fiche séance d'étirement (16/12) : tap sur la carte = fiche (liste des
+  // postures + ajustements de lancement), le chip « Lancer » à droite garde
+  // le lancement direct en un tap. Les ajustements vivent le temps de la
+  // fiche, jamais mémorisés.
+  const [stretchDetail, setStretchDetail] = useState<StretchPreset | null>(null);
+  const [stretchDur, setStretchDur] = useState<number | null>(null);
+  const [stretchRest, setStretchRest] = useState(15);
+  const [stretchRounds, setStretchRounds] = useState(2);
+  const openStretchFiche = (preset: StretchPreset) => {
+    setStretchDur(null);
+    setStretchRest(preset.config.rest);
+    setStretchRounds(preset.config.rounds);
+    setStretchDetail(preset);
+  };
 
   useEffect(() => {
     if (tourSeen) saveFlag(TOUR_KEYS.library, true);
@@ -197,10 +218,14 @@ export default function LibraryScreen(props: Props) {
           <ul className="stretch-list">
             {STRETCH_PRESETS.map((p) => (
               <li key={p.id}>
-                <button
-                  type="button"
+                <div
+                  role="button"
+                  tabIndex={0}
                   className="stretch-row"
-                  onClick={() => props.onStartStretch(p)}
+                  onClick={() => openStretchFiche(p)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') openStretchFiche(p);
+                  }}
                 >
                   <span className="stretch-row-main">
                     <span className="stretch-row-name">{p.fr}</span>
@@ -208,9 +233,18 @@ export default function LibraryScreen(props: Props) {
                   </span>
                   <span className="stretch-row-side">
                     <span className="stretch-row-duration">{formatDuration(totalDuration(p.config))}</span>
-                    <span className="stretch-row-launch">{t.stretchLaunch}</span>
+                    <button
+                      type="button"
+                      className="stretch-row-launch"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        props.onStartStretch(p);
+                      }}
+                    >
+                      {t.stretchLaunch}
+                    </button>
                   </span>
-                </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -438,6 +472,112 @@ export default function LibraryScreen(props: Props) {
         </div>
       )}
 
+      {stretchDetail && (
+        <div className="fiche-overlay" role="dialog" aria-modal="true">
+          <div className="fiche">
+            <div className="fiche-header">
+              <div>
+                <h2 className="fiche-name">🧘 {stretchDetail.fr}</h2>
+                <p className="fiche-en">{stretchDetail.desc}</p>
+              </div>
+              <button className="btn ghost small" onClick={() => setStretchDetail(null)} aria-label={t.close}>✕</button>
+            </div>
+
+            <div className="stretch-fiche-adjust">
+              <div className="sf-stepper">
+                <span className="sf-stepper-label">{t.stretchDurLabel}</span>
+                <div className="stepper-row">
+                  <button
+                    className="step-btn"
+                    aria-label={t.stretchLess}
+                    onClick={() => {
+                      const i = STRETCH_DURATIONS.indexOf(stretchDur);
+                      setStretchDur(STRETCH_DURATIONS[Math.max(0, i - 1)] ?? null);
+                    }}
+                  >−</button>
+                  <span className="sf-stepper-value">
+                    {stretchDur == null ? t.stretchDurPreset : `${stretchDur} s`}
+                  </span>
+                  <button
+                    className="step-btn"
+                    aria-label={t.stretchPlus}
+                    onClick={() => {
+                      const i = STRETCH_DURATIONS.indexOf(stretchDur);
+                      setStretchDur(STRETCH_DURATIONS[Math.min(STRETCH_DURATIONS.length - 1, i + 1)] ?? null);
+                    }}
+                  >+</button>
+                </div>
+              </div>
+              <div className="sf-stepper">
+                <span className="sf-stepper-label">{t.stretchRestLabel}</span>
+                <div className="stepper-row">
+                  <button className="step-btn" aria-label={t.stretchLess} onClick={() => setStretchRest(Math.max(5, stretchRest - 5))}>−</button>
+                  <span className="sf-stepper-value">{`${stretchRest} s`}</span>
+                  <button className="step-btn" aria-label={t.stretchPlus} onClick={() => setStretchRest(Math.min(30, stretchRest + 5))}>+</button>
+                </div>
+              </div>
+              <div className="sf-stepper">
+                <span className="sf-stepper-label">{t.stretchRoundsLabel}</span>
+                <div className="stepper-row">
+                  <button className="step-btn" aria-label={t.stretchLess} onClick={() => setStretchRounds(Math.max(1, stretchRounds - 1))}>−</button>
+                  <span className="sf-stepper-value">{stretchRounds}</span>
+                  <button className="step-btn" aria-label={t.stretchPlus} onClick={() => setStretchRounds(Math.min(3, stretchRounds + 1))}>+</button>
+                </div>
+              </div>
+            </div>
+
+            <div className="fiche-badges">
+              <span className="fiche-eq">
+                {`${(stretchDetail.config.exerciseDefs ?? []).length} ${t.stretchPostures}`}
+              </span>
+              <span className="fiche-eq">
+                {`${t.stretchTotalLabel} ${formatDuration(
+                  totalDuration({
+                    ...stretchDetail.config,
+                    rest: stretchRest,
+                    longRest: stretchRest,
+                    rounds: stretchRounds,
+                    exerciseDefs: (stretchDetail.config.exerciseDefs ?? []).map((d) => ({
+                      ...d,
+                      ...(stretchDur != null ? { durationSec: stretchDur } : {}),
+                    })),
+                  }),
+                )}`}
+              </span>
+            </div>
+
+            <ol className="stretch-fiche-list">
+              {(stretchDetail.config.exerciseDefs ?? []).map((d, i) => (
+                <li key={`${d.name}-${i}`}>
+                  <div className="sf-row">
+                    <span className="sf-name">{`${i + 1}. ${d.name}`}</span>
+                    <span className="sf-dur">{`${d.durationSec ?? stretchDetail.config.work} s`}</span>
+                  </div>
+                  {d.description && <p className="sf-desc">{d.description}</p>}
+                </li>
+              ))}
+            </ol>
+
+            <div className="fiche-actions">
+              <button className="btn ghost" onClick={() => setStretchDetail(null)}>{s.common.cancel}</button>
+              <button
+                className="btn primary"
+                onClick={() => {
+                  props.onStartStretch(stretchDetail, {
+                    uniformDurationSec: stretchDur,
+                    restSec: stretchRest,
+                    rounds: stretchRounds,
+                  });
+                  setStretchDetail(null);
+                }}
+              >
+                {t.stretchFicheLaunch}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {!tourSeen && (
         <div className="tour-bubble">
           <p>{s.tour.library}</p>
@@ -447,4 +587,5 @@ export default function LibraryScreen(props: Props) {
     </div>
   );
 }
+
 

@@ -37,7 +37,7 @@ function makeBeeps() {
   return { beeps, played };
 }
 
-const settings: Settings = { ...DEFAULT_SETTINGS, keepAwake: false, vibrate: false };
+const settings: Settings = { ...DEFAULT_SETTINGS, vibrate: false };
 
 describe('SessionController', () => {
   beforeEach(() => {

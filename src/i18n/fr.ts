@@ -70,6 +70,10 @@ export const fr = {
     voiceAnnouncements: 'Annonces vocales',
     sayExerciseNames: 'Nom des exercices à voix haute',
     beepVolume: 'Volume des bips',
+    beepPriority: 'Bips prioritaires (mode silencieux)',
+    beepPriorityHint:
+      'Les bips sonnent même si l\u2019iPhone est sur silencieux. Contrepartie : lancer une séance coupera une musique en cours de lecture. Appliqué à la prochaine séance lancée.',
+    historyStretch: 'Étirement',
     countdownEndPause: 'Décompte de fin de pause',
     lessCountdown: 'Moins de décompte',
     plusCountdown: 'Plus de décompte',
@@ -80,7 +84,6 @@ export const fr = {
     plusWeight: 'Plus de poids',
     weightHint:
       "Sert uniquement à l'estimation des calories en fin de séance (méthode MET, précision de l'ordre de ±25-40 % sans fréquence cardiaque).",
-    keepAwake: "Garder l'écran allumé",
     vibrate: 'Vibration',
     historyTitle: 'Historique',
     historyNone: "Aucune séance enregistrée pour l'instant.",
@@ -141,6 +144,10 @@ export const fr = {
     lessOf: 'Moins de',
     plusOf: 'Plus de',
     exportCsv: 'Exporter CSV',
+    feelTitle: 'Ressenti de la séance',
+    feelHint:
+      'Intensité ressentie, de 1 (très facile) à 10 (très intense). Enregistrée avec la séance, visible dans l\u2019historique.',
+    feelShort: 'Ressenti',
   },
   tabs: {
     workout: 'Ma séance',
@@ -184,6 +191,16 @@ export const fr = {
     close: 'Fermer',
     stretchTitle: 'Étirement',
     stretchLaunch: 'Lancer',
+    stretchDurLabel: 'Durée des postures',
+    stretchDurPreset: 'Préréglée',
+    stretchRestLabel: 'Transition',
+    stretchRoundsLabel: 'Passages',
+    stretchPostures: 'postures',
+    stretchPassages: 'passages',
+    stretchTotalLabel: 'Durée totale :',
+    stretchFicheLaunch: 'Lancer la séance',
+    stretchLess: 'Réduire',
+    stretchPlus: 'Augmenter',
   },
   onboarding: {
     welcome: 'Bienvenue sur Hit Timer !',

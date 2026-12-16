@@ -36,7 +36,15 @@ export interface Settings {
   /** Voix spécifique sélectionnée (null = choix automatique) */
   voiceName: string | null;
   beepVolume: number;
-  keepAwake: boolean;
+  /**
+   * Bips prioritaires (16/12) : session audio « playback » au Start — les
+   * bips sonnent même si l'iPhone est sur silencieux, au prix de couper
+   * une musique externe en cours. Défaut : mixable (la musique gagne).
+   * NB : l'écran reste TOUJOURS allumé pendant une séance (l'ancien
+   * réglage keepAwake a été retiré : verrou demandé inconditionnellement,
+   * désormais effectif sur iPhone grâce à iOS 18.4).
+   */
+  beepPriority: boolean;
   vibrate: boolean;
   /** Décompte vocal avant la fin du repos long, en secondes (0 = désactivé) */
   countdownSec: number;
@@ -65,7 +73,7 @@ export const DEFAULT_SETTINGS: Settings = {
   voice: true,
   voiceName: null,
   beepVolume: 0.7,
-  keepAwake: true,
+  beepPriority: false,
   vibrate: true,
   countdownSec: 10,
   sayExerciseNames: false,
@@ -88,3 +96,4 @@ export const COUNTDOWN_LIMITS = { min: 0, max: 30, step: 5 } as const;
 
 /** Bornes du poids utilisateur (kg) pour l'estimation calorique. */
 export const WEIGHT_LIMITS = { min: 30, max: 300, step: 1 } as const;
+

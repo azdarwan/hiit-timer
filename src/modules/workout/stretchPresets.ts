@@ -209,15 +209,47 @@ export const STRETCH_PRESETS: StretchPreset[] = [
   },
 ];
 
-/** Un preset étirement appliqué = une config complète, recopiée en profondeur. */
-export function applyStretchPreset(preset: StretchPreset): WorkoutConfig {
-  return {
-    ...preset.config,
-    exerciseDefs: (preset.config.exerciseDefs ?? []).map((d) => ({ ...d })),
-  };
+/**
+ * Ajustements demandés depuis la fiche séance (16/12) : appliqués AU
+ * LANCEMENT uniquement, jamais mémorisés — la séance reste un preset, la
+ * config de circuit de l'utilisateur n'est jamais écrasée.
+ */
+export interface StretchOverrides {
+  /** Durée UNIFORME de toutes les postures (null = durées prévues par posture). */
+  uniformDurationSec?: number | null;
+  /** Transition entre postures (appliquée aussi à la pause de passage). */
+  restSec?: number;
+  /** Nombre de passages. */
+  rounds?: number;
+}
+
+/**
+ * Un preset étirement appliqué = une config complète, recopiée en
+ * profondeur, avec les ajustements éventuels de la fiche (16/12).
+ */
+export function applyStretchPreset(preset: StretchPreset, overrides?: StretchOverrides): WorkoutConfig {
+  const defs = (preset.config.exerciseDefs ?? []).map((d) => ({ ...d }));
+  const config: WorkoutConfig = { ...preset.config, exerciseDefs: defs };
+  if (!overrides) return config;
+  const dur = overrides.uniformDurationSec;
+  if (dur != null && dur > 0) {
+    config.exerciseDefs = defs.map((d) => ({ ...d, durationSec: dur }));
+    config.work = dur;
+  }
+  const rest = overrides.restSec;
+  if (rest != null && rest >= 0) {
+    config.rest = rest;
+    config.longRest = rest;
+  }
+  const rounds = overrides.rounds;
+  if (rounds != null && rounds >= 1) {
+    config.rounds = rounds;
+  }
+  return config;
 }
 
 /** Séance d'étirement par id. */
 export function stretchPresetById(id: string): StretchPreset | undefined {
   return STRETCH_PRESETS.find((p) => p.id === id);
 }
+

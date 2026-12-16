@@ -463,6 +463,15 @@ export default function ConfigScreen(props: Props) {
             onChange={(e) => onSettingsChange({ ...settings, beepVolume: Number(e.target.value) })}
           />
         </label>
+        <label className="setting-row">
+          <span>{c.beepPriority}</span>
+          <input
+            type="checkbox"
+            checked={settings.beepPriority}
+            onChange={(e) => onSettingsChange({ ...settings, beepPriority: e.target.checked })}
+          />
+        </label>
+        <p className="section-hint">{c.beepPriorityHint}</p>
         <div className="setting-row">
           <span>{c.countdownEndPause}</span>
           <div className="stepper-row setting-stepper">
@@ -515,14 +524,6 @@ export default function ConfigScreen(props: Props) {
           </div>
         </div>
         <p className="section-hint">{c.weightHint}</p>
-        <label className="setting-row">
-          <span>{c.keepAwake}</span>
-          <input
-            type="checkbox"
-            checked={settings.keepAwake}
-            onChange={(e) => onSettingsChange({ ...settings, keepAwake: e.target.checked })}
-          />
-        </label>
         <label className="setting-row">
           <span>{c.vibrate}</span>
           <input

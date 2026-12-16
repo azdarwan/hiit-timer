@@ -84,12 +84,13 @@ describe('Historique des séances', () => {
     expect(listSessions()[0].feel).toBe(7);
     // correction possible (re-tap sur l'écran de fin)
     expect(updateSessionFeel(first.id, 5)?.feel).toBe(5);
+    // le ressenti part dans le CSV (colonne ressenti de la ligne résumé)
+    const csv5 = toCSV(listSessions());
+    expect(csv5.split('\r\n')[0]).toContain('ressenti');
+    expect(csv5).toContain('2026-12-16;Séance;0;;20;;5');
     // bornes : hors 1-10, ramené dans l'échelle
     expect(updateSessionFeel(first.id, 99)?.feel).toBe(10);
+    expect(toCSV(listSessions())).toContain('2026-12-16;Séance;0;;20;;10');
     expect(updateSessionFeel('inconnu', 5)).toBeNull();
-    // le ressenti part dans le CSV (colonne ressenti de la ligne résumé)
-    const csv = toCSV(listSessions());
-    expect(csv.split('\r\n')[0]).toContain('ressenti');
-    expect(csv).toContain('2026-12-16;Séance;0;;20;;5');
   });
 });

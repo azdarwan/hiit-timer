@@ -217,3 +217,13 @@ Langue (voix **et** interface, FR interface complète / EN partiel avec repli fr
 ## Validation des champs
 
 Travail ≥ 5 s, repos ≥ 0 s, exercices ≥ 1, rounds ≥ 1, préparation ≥ 0 s (repos long ≥ 0 s). Les steppers et la saisie clavier appliquent ces bornes.
+
+## Graphes et records (17/12)
+
+L'onglet Historique affiche, sous les stats par type, un bloc **Progression** :
+
+- **Minutes par semaine** : barres empilées par type (circuit orange, étirement bleu), 8 dernières semaines (semaines commençant lundi), durée réelle des séances ;
+- **Progression d'un exercice** : max reps par séance pour l'exercice choisi (seuls les exercices avec au moins une rep enregistrée apparaissent) ;
+- **Ressenti des étirements** : barres 1-10 des séances d'étirement notées.
+
+Suivent les **records (PR)** : par exercice, max reps en un round et max reps sur une séance (les deux définitions cohabitent : le round mesure l'intensité, la séance le volume), rattachés au nom normalisé comme les reps. Sur l'écran de fin, un bandeau « Nouveau record 🔥 » apparaît quand un record tombe : strictement meilleur que le précédent, et uniquement si l'exercice avait déjà un record (la première saisie d'un exercice n'est pas un record battu). Les records battus sont calculés avant l'ajout de la séance à l'historique, donc une séance n'est jamais comparée à elle-même. Les graphes sont des barres 100 % CSS : aucune dépendance, tout reste offline.

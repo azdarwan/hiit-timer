@@ -10,7 +10,16 @@ import {
   sessionKind,
   statsByKind,
 } from '../modules/storage/history';
+import {
+  weeklyMinutes,
+  repsProgression,
+  feelSeries,
+  exercisesWithReps,
+  recordsByExercise,
+} from '../modules/progress/insights';
+import { normalizeName } from '../modules/workout/exercises';
 import { formatDuration } from '../modules/workout/plan';
+import { MinutesWeekChart, RepsChart, FeelChart } from './HistoryCharts';
 
 interface Props {
   lang: Lang;
@@ -23,10 +32,9 @@ type HistoryFilter = SessionKind | 'all';
  * Onglet Historique (architecture à 3 onglets du 29/11) : reprend le bloc
  * historique de l'ancien écran config (compteur, export, vidage) et
  * ajoute les dernières séances pour donner un vrai onglet.
- * 17/12 : historique PAR TYPE — puces de filtre + stats par type
- * (séances, minutes sur 7 jours glissants). Les types vivent dans
- * SESSION_KINDS : en ajouter un (ex. musculation lente) = l'étendre,
- * ajouter ses libellés i18n historyKind*, et le filtre suit.
+ * 17/12 : historique PAR TYPE (puces de filtre + stats) + graphes
+ * (minutes/semaine, progression d'un exercice, ressenti) + records (PRs).
+ * Les types vivent dans SESSION_KINDS : en ajouter un = l'étendre.
  */
 export default function HistoryScreen(props: Props) {
   const { lang } = props;
@@ -34,6 +42,7 @@ export default function HistoryScreen(props: Props) {
   const c = s.config;
   const [sessions, setSessions] = useState(() => listSessions());
   const [filter, setFilter] = useState<HistoryFilter>('all');
+  const [picked, setPicked] = useState('');
 
   /** Libellés des types : à étendre en même temps que SESSION_KINDS. */
   const kindLabels: Record<SessionKind, string> = {
@@ -57,6 +66,17 @@ export default function HistoryScreen(props: Props) {
     filter === 'all' ? sessions : sessions.filter((sess) => sessionKind(sess) === filter);
   const last = [...filtered].reverse().slice(0, 20);
   const stats = statsByKind(sessions);
+
+  // Graphes et records (17/12) : toujours sur TOUT l'historique, pas
+  // seulement la liste filtrée — la progression ne dépend pas du filtre.
+  const weeks = weeklyMinutes(sessions);
+  const repsExercises = exercisesWithReps(sessions);
+  const currentExercise =
+    repsExercises.find((name) => normalizeName(name) === picked) ?? repsExercises[0] ?? '';
+  const progression = currentExercise ? repsProgression(sessions, currentExercise) : [];
+  const feels = feelSeries(sessions);
+  const records = recordsByExercise(sessions);
+  const hasProgress = weeks.some((w) => w.circuit + w.etirement > 0);
 
   return (
     <div className="screen history">
@@ -102,6 +122,56 @@ export default function HistoryScreen(props: Props) {
               })}
             </div>
           </>
+        )}
+
+        {hasProgress && (
+          <section className="section history-progress" data-testid="progress">
+            <h2>{c.progressTitle}</h2>
+            <MinutesWeekChart weeks={weeks} lang={lang} />
+            {repsExercises.length > 0 && (
+              <>
+                <label className="progress-pick">
+                  <span>{c.progressRepsPick}</span>
+                  <select
+                    value={currentExercise}
+                    onChange={(e) => setPicked(normalizeName(e.target.value))}
+                  >
+                    {repsExercises.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <RepsChart points={progression} />
+              </>
+            )}
+            {feels.length > 0 && (
+              <>
+                <div className="chart-title">{c.progressFeel}</div>
+                <FeelChart points={feels} />
+              </>
+            )}
+          </section>
+        )}
+
+        {records.length > 0 && (
+          <section className="section history-records" data-testid="records">
+            <h2>{c.recordsTitle}</h2>
+            <ul className="records-list">
+              {records.map((r) => (
+                <li className="records-item" key={r.key}>
+                  <span className="records-name">{r.name}</span>
+                  <span className="records-detail">
+                    {`${r.maxRound} ${c.historyRecordRound}`}
+                    {' · '}
+                    {`${r.maxTotal} ${c.historyRecordTotal}`}
+                  </span>
+                  <span className="records-day">{r.maxTotalDay}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         {last.length > 0 && (

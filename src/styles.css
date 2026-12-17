@@ -1917,3 +1917,204 @@ button.stretch-row-launch {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* ===== Graphes + records (17/12 soir) : barres CSS, zéro dépendance ===== */
+
+/* Conteneur d'un graphe. */
+.chart {
+  margin: 14px 0;
+}
+
+.chart-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+/* Légende minutes/semaine : point coloré + libellé. */
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.chart-legend span + span {
+  margin-right: 10px;
+}
+
+.chart-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.chart-dot.circuit {
+  background: var(--accent-work);
+}
+
+.chart-dot.etirement {
+  background: var(--accent-rest);
+}
+
+/* Barres : une colonne par semaine/séance, empilées par type. */
+.chart-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 130px;
+}
+
+.chart-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+}
+
+.chart-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+}
+
+.chart-bar {
+  border-radius: 3px 3px 0 0;
+  min-height: 2px;
+  transition: height 0.2s ease;
+}
+
+.chart-bar.circuit {
+  background: var(--accent-work);
+}
+
+.chart-bar.etirement {
+  background: var(--accent-rest);
+}
+
+.chart-bar.empty {
+  height: 2px;
+  background: var(--surface-2);
+  border-radius: 2px;
+}
+
+.chart-val {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  margin-bottom: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-lbl {
+  font-size: 10px;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Sélecteur d'exercice pour la progression. */
+.progress-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.progress-pick span {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.progress-pick select {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--surface-2);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 14px;
+  padding: 9px 8px;
+}
+
+/* Liste des records (PRs), sous les graphes. */
+.records-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.records-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--surface-2);
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+
+.records-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.records-detail {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.records-day {
+  font-size: 11px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+/* Toast de record battu, en haut de l'écran de fin. */
+.record-toast {
+  background: #26170d;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin: 10px 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.record-toast-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.record-toast-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.record-toast-name {
+  font-weight: 700;
+}
+
+.record-toast-sep {
+  color: var(--muted);
+}

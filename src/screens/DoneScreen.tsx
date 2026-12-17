@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { formatDuration } from '../modules/workout/plan';
 import { exercisesFor, normalizeName } from '../modules/workout/exercises';
 import { toCSV, downloadCSV, type RecordedSession, type SyncResult } from '../modules/storage/history';
+import type { BrokenRecord } from '../modules/progress/insights';
 import type { Lang } from '../types';
 import { strings } from '../i18n';
 
@@ -10,6 +11,8 @@ interface Props {
   totalMs: number;
   lang: Lang;
   session: RecordedSession | null;
+  /** Records (PRs) battus par cette séance (17/12), pour le toast de fin. */
+  records: BrokenRecord[];
   syncResult: SyncResult | null;
   syncConfigured: boolean;
   onRetrySync: () => void;
@@ -49,6 +52,29 @@ export default function DoneScreen(props: Props) {
     <div className="screen done">
       <div className="done-title">{s.done.title}</div>
       <div className="done-sub">{s.done.bravo}</div>
+
+      {props.records.length > 0 && (
+        <div className="record-toast" data-testid="record-toast">
+          <div className="record-toast-title">{s.done.recordTitle}</div>
+          {props.records.map((r) => (
+            <div className="record-toast-line" key={r.key}>
+              <span className="record-toast-name">{r.name}</span>
+              {r.round && (
+                <span>
+                  {`${r.round.value} ${s.done.recordRound} (${s.done.recordPrev} ${r.round.prev})`}
+                </span>
+              )}
+              {r.round && r.total && <span className="record-toast-sep">·</span>}
+              {r.total && (
+                <span>
+                  {`${r.total.value} ${s.done.recordTotal} (${s.done.recordPrev} ${r.total.prev})`}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="done-stats">
         <div className="done-stat">
           <span className="done-stat-label">{s.done.realTime}</span>

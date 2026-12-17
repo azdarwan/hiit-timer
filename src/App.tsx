@@ -4,12 +4,13 @@ import type { Settings, WorkoutConfig, Lang } from './types';
 import { loadConfig, loadSettings, saveConfig, saveSettings } from './modules/storage/settings';
 import { loadFavorites, saveFavorites, type Favorite } from './modules/storage/favorites';
 import { loadSession, clearSession, type SavedSession } from './modules/storage/session';
-import { addSession, syncSession, updateSessionReps, updateSessionFeel, type RecordedSession, type RepRecord, type SyncResult } from './modules/storage/history';
+import { addSession, listSessions, syncSession, updateSessionReps, updateSessionFeel, type RecordedSession, type RepRecord, type SyncResult } from './modules/storage/history';
 import { buildPhases } from './modules/workout/plan';
 import { estimateCalories } from './modules/workout/calories';
 import { normalizeName } from './modules/workout/exercises';
 import { applyStretchPreset } from './modules/workout/stretchPresets';
 import type { StretchPreset, StretchOverrides } from './modules/workout/stretchPresets';
+import { brokenRecords, type BrokenRecord } from './modules/progress/insights';
 import { TtsVoiceService } from './modules/voice/VoiceService';
 import type { VoiceService } from './modules/voice/VoiceService';
 import { BeepService } from './modules/audio/beeps';
@@ -27,8 +28,8 @@ import OnboardingScreen from './screens/OnboardingScreen';
 import { missingRepsEntries } from './modules/workout/reps';
 import { loadProfile, saveProfile } from './modules/workout/onboarding';
 import type { OnboardingProfile } from './modules/workout/onboarding';
-import { loadCustomExercises, saveCustomExercises } from './modules/workout/customExercises';
-import type { CustomExercise } from './modules/workout/customExercises';
+import { loadCustomExercises, saveCustomExercises } from './modules/storage/customExercises';
+import type { CustomExercise } from './modules/storage/customExercises';
 import { MUSIC_MODE_KEY, loadFlag, saveFlag } from './modules/storage/ui';
 
 type Screen = 'config' | 'session' | 'repsEntry' | 'done';
@@ -88,6 +89,12 @@ export default function App() {
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
   const [reps, setReps] = useState<Record<string, number>>({});
   const [, setVoicesTick] = useState(0);
+  /**
+   * Records (PRs) battus par la séance qui vient de finir (17/12) :
+   * calculés AVANT l'ajout au bilan (la séance elle-même ne doit pas
+   * être comparée à elle-même), affichés en toast sur l'écran de fin.
+   */
+  const [newRecords, setNewRecords] = useState<BrokenRecord[]>([]);
   /**
    * Fin de séance en attente de saisie (demande du 23/11) : quand il
    * manque des reps (en général le dernier round, sans pause longue
@@ -258,6 +265,9 @@ export default function App() {
       const controllerCfg = controllerRef.current?.workoutConfig;
       controllerRef.current = null;
       const cfg = controllerCfg ?? config;
+      // Records battus : comparés à l'historique AVANT l'ajout de la
+      // séance (17/12), pour le toast de l'écran de fin.
+      const records = brokenRecords(listSessions(), repRecords);
       const recorded = addSession({
         realMs,
         totalMs,
@@ -265,6 +275,7 @@ export default function App() {
         reps: repRecords,
         kcal: estimateCalories(cfg, settings.weightKg),
       });
+      setNewRecords(records);
       setDoneSession(recorded);
       setSyncResult(null);
       if (settings.syncUrl) {
@@ -301,6 +312,7 @@ export default function App() {
   const startSession = useCallback((override?: WorkoutConfig) => {
     const cfg = override ?? config;
     initAudio();
+    setNewRecords([]);
     const controller = createController((realMs, totalMs, repRecords) => {
       finishFlow(realMs, totalMs, repRecords);
     });
@@ -465,6 +477,7 @@ export default function App() {
         totalMs={doneInfo.totalMs}
         lang={settings.lang}
         session={doneSession}
+        records={newRecords}
         syncResult={syncResult}
         syncConfigured={Boolean(settings.syncUrl)}
         onRetrySync={retrySync}
@@ -572,4 +585,3 @@ function makeSimClock(speed: number): () => number {
   const t0 = Date.now();
   return () => (Date.now() - t0) * speed;
 }
-

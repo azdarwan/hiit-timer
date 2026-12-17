@@ -1867,3 +1867,53 @@ button.stretch-row-launch {
   border-color: var(--accent, #2f6f4f);
   color: #fff;
 }
+
+/* ===== Historique par type (17/12) : puces de filtre + stats par type ===== */
+
+/* Puces de filtre (Tous / Circuit / Étirement) : mêmes chips que la
+   bibliothèque (lib-chip + active), en ligne au-dessus de la liste. */
+.history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 2px 0 14px;
+}
+
+/* Mini-dashboard : un petit bloc par type (séances + minutes sur 7 jours
+   glissants). Les types vides ne s'affichent pas. */
+.history-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.history-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: var(--surface);
+  border: 1px solid var(--surface-2);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+
+.history-stat-kind {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+
+.history-stat-n {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-stat-min {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

@@ -74,6 +74,13 @@ export const fr = {
     beepPriorityHint:
       'Les bips sonnent même si l\u2019iPhone est sur silencieux. Contrepartie : lancer une séance coupera une musique en cours de lecture. Appliqué à la prochaine séance lancée.',
     historyStretch: 'Étirement',
+    historyFilterLabel: 'Filtrer par type de séance',
+    historyFilterAll: 'Tous',
+    historyKindCircuit: 'Circuit',
+    historyKindEtirement: 'Étirement',
+    historyStatSession: 'séance',
+    historyStatSessions: 'séances',
+    historyStatMin7: 'min (7 derniers jours)',
     countdownEndPause: 'Décompte de fin de pause',
     lessCountdown: 'Moins de décompte',
     plusCountdown: 'Plus de décompte',

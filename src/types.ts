@@ -1,13 +1,26 @@
 import { DEFAULT_EXERCISES } from './modules/workout/exercises';
 import type { ExerciseDef } from './modules/workout/exercises';
 
+/**
+ * Type de séance (16/12) : circuit training ou étirement. Extensible (17/12) :
+ * ajouter un type = l'ajouter ici + SESSION_KINDS + les libellés i18n de
+ * l'historique (historyKind*). Un seul moteur, plusieurs déroulés.
+ */
+export type SessionKind = 'circuit' | 'etirement';
+
+/**
+ * Les types de séance connus, dans l'ordre d'affichage des filtres et stats
+ * de l'historique (17/12). Ajouter un type ici le fait apparaître partout.
+ */
+export const SESSION_KINDS = ['circuit', 'etirement'] as const;
+
 export interface WorkoutConfig {
   /**
    * Type de séance : circuit training (défaut, champ absent des vieilles
    * configs) ou séance d'étirement (durée propre par posture, pas de
    * reps, MET étirement). Un seul moteur, deux déroulés.
    */
-  kind?: 'circuit' | 'etirement';
+  kind?: SessionKind;
   /** Durée d'un exercice, en secondes (>= 5) */
   work: number;
   /** Repos entre deux exercices, en secondes (>= 0) */
@@ -96,4 +109,3 @@ export const COUNTDOWN_LIMITS = { min: 0, max: 30, step: 5 } as const;
 
 /** Bornes du poids utilisateur (kg) pour l'estimation calorique. */
 export const WEIGHT_LIMITS = { min: 30, max: 300, step: 1 } as const;
-

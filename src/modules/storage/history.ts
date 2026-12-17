@@ -1,4 +1,6 @@
 import type { WorkoutConfig } from '../../types';
+import type { SessionKind } from '../../types';
+import { SESSION_KINDS } from '../../types';
 
 const HISTORY_KEY = 'hiit-timer:history';
 const MAX_SESSIONS = 500;
@@ -72,6 +74,60 @@ export function listSessions(): RecordedSession[] {
 }
 
 /**
+ * Type d'une séance enregistrée (17/12) : les anciennes séances sans `kind`
+ * sont des circuits. Ajouter un type à SessionKind = rien à changer ici,
+ * le fallback reste « circuit ».
+ */
+export function sessionKind(s: RecordedSession): SessionKind {
+  return s.config.kind === 'etirement' ? 'etirement' : 'circuit';
+}
+
+/** Jour local YYYY-MM-DD d'il y a `days` jours. */
+function dayMinus(days: number): string {
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() - days);
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+/** Stats d'un type de séance (ou de « tous »). */
+export interface KindStats {
+  /** Nombre de séances enregistrées du type */
+  sessions: number;
+  /** Minutes cumulées du type (durée réelle) */
+  minutesTotal: number;
+  /** Minutes sur les 7 derniers jours glissants (fenêtre de charge) */
+  minutes7d: number;
+}
+
+/**
+ * Stats par type de séance (17/12) : le mini-dashboard de l'historique.
+ * « all » agrège tout, chaque type de SESSION_KINDS a sa ligne, même vide.
+ */
+export function statsByKind(sessions: RecordedSession[]): Record<SessionKind | 'all', KindStats> {
+  const stats = { all: { sessions: 0, minutesTotal: 0, minutes7d: 0 } } as Record<
+    SessionKind | 'all',
+    KindStats
+  >;
+  for (const k of SESSION_KINDS) stats[k] = { sessions: 0, minutesTotal: 0, minutes7d: 0 };
+  const cutoff7d = dayMinus(6);
+  for (const s of sessions) {
+    const min = s.realMs / 60000;
+    const in7d = s.day >= cutoff7d ? min : 0;
+    const kind = sessionKind(s);
+    stats[kind].sessions += 1;
+    stats[kind].minutesTotal += min;
+    stats[kind].minutes7d += in7d;
+    stats.all.sessions += 1;
+    stats.all.minutesTotal += min;
+    stats.all.minutes7d += in7d;
+  }
+  return stats;
+}
+
+/**
  * Remplace les reps d'une séance enregistrée (saisie/retouche sur l'écran
  * de fin, cf. spec du 21/11/2026). Renvoie la séance mise à jour, ou null
  * si l'identifiant est inconnu.
@@ -123,16 +179,20 @@ function csvEscape(value: string | number): string {
  * CSV longue durée, séparateur ';' (Excel fr) :
  * une ligne par reps saisie, plus une ligne résumé "Séance" par séance
  * (round 0), ce qui permet de compter les séances et les minutes/semaine
- * même sans aucune saisie de reps.
+ * même sans aucune saisie de reps. La colonne `type` (17/12) porte le type
+ * de séance sur chaque ligne, pour filtrer/pivoter par type dans Excel.
  */
 export function toCSV(sessions: RecordedSession[]): string {
-  const rows: (string | number)[][] = [['date', 'exercice', 'round', 'reps', 'duree_min', 'kcal', 'ressenti']];
+  const rows: (string | number)[][] = [
+    ['date', 'exercice', 'round', 'reps', 'duree_min', 'kcal', 'ressenti', 'type'],
+  ];
   for (const s of [...sessions].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0))) {
     // Minutes avec 1 décimale au besoin, sans '.0' superflu (25, pas 25.0)
     const minutes = String(Math.round((s.realMs / 60000) * 10) / 10);
-    rows.push([s.day, 'Séance', 0, '', minutes, s.kcal ?? '', s.feel ?? '']);
+    const kind = sessionKind(s);
+    rows.push([s.day, 'Séance', 0, '', minutes, s.kcal ?? '', s.feel ?? '', kind]);
     for (const r of [...s.reps].sort((a, b) => a.exercise.localeCompare(b.exercise) || a.round - b.round)) {
-      rows.push([s.day, r.exercise, r.round, r.reps, '', '', '']);
+      rows.push([s.day, r.exercise, r.round, r.reps, '', '', '', kind]);
     }
   }
   return rows.map((r) => r.map(csvEscape).join(';')).join('\r\n') + '\r\n';

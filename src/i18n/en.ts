@@ -84,6 +84,13 @@ export const en: DeepPartial<Strings> = {
     stretchQuickLaunch: 'Start:',
     beepPriority: 'Priority beeps (silent mode)',
     historyStretch: 'Stretching',
+    historyFilterLabel: 'Filter by workout type',
+    historyFilterAll: 'All',
+    historyKindCircuit: 'Circuit',
+    historyKindEtirement: 'Stretching',
+    historyStatSession: 'session',
+    historyStatSessions: 'sessions',
+    historyStatMin7: 'min (last 7 days)',
   },
   tour: {
     workout: 'Your settings and workout live here. The list collapses to see everything at a glance, and the + button opens the library.',

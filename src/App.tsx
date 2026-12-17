@@ -28,8 +28,8 @@ import OnboardingScreen from './screens/OnboardingScreen';
 import { missingRepsEntries } from './modules/workout/reps';
 import { loadProfile, saveProfile } from './modules/workout/onboarding';
 import type { OnboardingProfile } from './modules/workout/onboarding';
-import { loadCustomExercises, saveCustomExercises } from './modules/storage/customExercises';
-import type { CustomExercise } from './modules/storage/customExercises';
+import { loadCustomExercises, saveCustomExercises } from './modules/workout/customExercises';
+import type { CustomExercise } from './modules/workout/customExercises';
 import { MUSIC_MODE_KEY, loadFlag, saveFlag } from './modules/storage/ui';
 
 type Screen = 'config' | 'session' | 'repsEntry' | 'done';
